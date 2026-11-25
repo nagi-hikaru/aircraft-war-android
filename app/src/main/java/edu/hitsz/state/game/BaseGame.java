@@ -73,6 +73,7 @@ public abstract class BaseGame extends SurfaceView
     public void run() {
         while (running) {
             long start = android.os.SystemClock.uptimeMillis();
+            updateGame();
             renderFrame();
             long remaining = FRAME_MS - (android.os.SystemClock.uptimeMillis() - start);
             try {
@@ -98,6 +99,12 @@ public abstract class BaseGame extends SurfaceView
         } finally {
             holder.unlockCanvasAndPost(canvas);
         }
+    }
+
+    protected void updateGame() {}
+
+    protected final RectF gameViewport() {
+        return new RectF(viewport);
     }
 
     protected abstract void drawGame(Canvas canvas);

@@ -4,18 +4,69 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import edu.hitsz.R;
+import edu.hitsz.aircraft.instance.*;
+import edu.hitsz.bullet.EnemyBullet;
+import edu.hitsz.bullet.HeroBullet;
+import edu.hitsz.prop.*;
 
 public final class ImageManager {
+    private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();
+
     public static Bitmap EASY_BACKGROUND_IMAGE;
     public static Bitmap HERO_IMAGE;
+    public static Bitmap MOB_ENEMY_IMAGE;
+    public static Bitmap Elite_ENEMY_IMAGE;
+    public static Bitmap ElitePlus_ENEMY_IMAGE;
+    public static Bitmap ElitePro_ENEMY_IMAGE;
+    public static Bitmap BOSS_ENEMY_IMAGE;
+    public static Bitmap HERO_BULLET_IMAGE;
+    public static Bitmap ENEMY_BULLET_IMAGE;
+    public static Bitmap PROP_BLOOD_IMAGE;
+    public static Bitmap PROP_BOMB_IMAGE;
+    public static Bitmap PROP_FREEZE_IMAGE;
+    public static Bitmap PROP_BULLET_IMAGE;
+    public static Bitmap PROP_BULLET_PLUS_IMAGE;
 
     private ImageManager() {}
 
     public static synchronized void init(Resources res) {
-        if (HERO_IMAGE != null) return;
+        if (!IMAGES.isEmpty()) return;
         EASY_BACKGROUND_IMAGE = decode(res, R.drawable.bg2);
         HERO_IMAGE = decode(res, R.drawable.my_hero);
+        MOB_ENEMY_IMAGE = decode(res, R.drawable.mob);
+        Elite_ENEMY_IMAGE = decode(res, R.drawable.elite);
+        ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus);
+        ElitePro_ENEMY_IMAGE = decode(res, R.drawable.elite_pro);
+        BOSS_ENEMY_IMAGE = decode(res, R.drawable.boss);
+        HERO_BULLET_IMAGE = decode(res, R.drawable.bullet_hero);
+        ENEMY_BULLET_IMAGE = decode(res, R.drawable.bullet_enemy);
+        PROP_BLOOD_IMAGE = decode(res, R.drawable.prop_blood);
+        PROP_BOMB_IMAGE = decode(res, R.drawable.prop_bomb);
+        PROP_FREEZE_IMAGE = decode(res, R.drawable.prop_freeze);
+        PROP_BULLET_IMAGE = decode(res, R.drawable.prop_bullet);
+        PROP_BULLET_PLUS_IMAGE = decode(res, R.drawable.prop_bullet_plus);
+
+        IMAGES.put(HeroAircraft.class, HERO_IMAGE);
+        IMAGES.put(MobEnemy.class, MOB_ENEMY_IMAGE);
+        IMAGES.put(EliteEnemy.class, Elite_ENEMY_IMAGE);
+        IMAGES.put(ElitePlusEnemy.class, ElitePlus_ENEMY_IMAGE);
+        IMAGES.put(EliteProEnemy.class, ElitePro_ENEMY_IMAGE);
+        IMAGES.put(BossEnemy.class, BOSS_ENEMY_IMAGE);
+        IMAGES.put(HeroBullet.class, HERO_BULLET_IMAGE);
+        IMAGES.put(EnemyBullet.class, ENEMY_BULLET_IMAGE);
+        IMAGES.put(BloodProp.class, PROP_BLOOD_IMAGE);
+        IMAGES.put(BombProp.class, PROP_BOMB_IMAGE);
+        IMAGES.put(FreezeProp.class, PROP_FREEZE_IMAGE);
+        IMAGES.put(BulletProp.class, PROP_BULLET_IMAGE);
+        IMAGES.put(BulletPlusProp.class, PROP_BULLET_PLUS_IMAGE);
+    }
+
+    public static Bitmap get(Object object) {
+        return IMAGES.get(object.getClass());
     }
 
     private static Bitmap decode(Resources res, int id) {
