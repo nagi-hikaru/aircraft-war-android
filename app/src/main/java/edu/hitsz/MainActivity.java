@@ -1,30 +1,29 @@
 package edu.hitsz;
 
+import android.app.Activity;
+import android.graphics.Insets;
 import android.os.Bundle;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
-import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import edu.hitsz.state.game.EasyGame;
 
-public class MainActivity extends AppCompatActivity {
-
+public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+        getWindow().setDecorFitsSystemWindows(false);
+        FrameLayout root = new FrameLayout(this);
+        EasyGame view = new EasyGame(this);
+        root.addView(view, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsets.CONSUMED;
         });
-
-        edu.hitsz.application.ImageManager.init(getResources());
-        android.util.Log.i("AircraftWar", "bg + hero widths = "
-                + edu.hitsz.application.ImageManager.EASY_BACKGROUND_IMAGE.getWidth()
-                + ", " + edu.hitsz.application.ImageManager.HERO_IMAGE.getWidth());
-
+        setContentView(root);
     }
 }
