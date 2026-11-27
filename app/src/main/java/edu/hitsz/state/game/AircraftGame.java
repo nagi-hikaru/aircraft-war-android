@@ -28,6 +28,7 @@ import edu.hitsz.utils.PropReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class AircraftGame extends BaseGame {
     public interface GameEvents {
@@ -53,9 +54,12 @@ public class AircraftGame extends BaseGame {
     private final int eliteWeight, plusWeight, proWeight;
     private final RectF backgroundArea = new RectF();
 
-    private volatile PointF touchTarget;
+    private final AtomicReference<PointF> touchTarget = new AtomicReference<>();
+    private float backgroundWidth;
+    private float backgroundHeight;
+    private float scrollY;
     private int spawnFrames, shootFrames, enemyShootFrames;
-    private int scrollY, collisionCooldown, score;
+    private int collisionCooldown, score;
     private boolean gameOver;
     private AbstractEnemy activeBoss;
     private int scoreAtLastBoss;
@@ -105,12 +109,7 @@ public class AircraftGame extends BaseGame {
         if (isPaused()) return true;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-            RectF area = gameViewport();
-            if (!area.isEmpty()) {
-                touchTarget = new PointF(
-                        (event.getX() - area.left) * WIDTH / area.width(),
-                        (event.getY() - area.top) * HEIGHT / area.height());
-            }
+            touchTarget.set(new PointF(event.getX(), event.getY()));
         }
         if (action == MotionEvent.ACTION_UP) performClick();
         return true;
@@ -123,22 +122,48 @@ public class AircraftGame extends BaseGame {
     }
 
     @Override
-    protected void updateGame() {
+    protected void onPlayfieldChanged(Playfield previous, Playfield current) {
+        float backgroundScale = Math.max(current.width / background.getWidth(),
+                current.height / background.getHeight());
+        backgroundWidth = background.getWidth() * backgroundScale;
+        backgroundHeight = background.getHeight() * backgroundScale;
+        scrollY %= backgroundHeight;
+
+        if (previous == null) {
+            moveHero(current.width / 2f, current.height - hero.getHeight(), current);
+        } else {
+            touchTarget.set(null);
+            float scaleX = current.width / previous.width;
+            float scaleY = current.height / previous.height;
+            moveHero(hero.getLocationX() * scaleX, hero.getLocationY() * scaleY, current);
+            resizeObjects(enemies, scaleX, scaleY);
+            resizeObjects(heroBullets, scaleX, scaleY);
+            resizeObjects(enemyBullets, scaleX, scaleY);
+            resizeObjects(props, scaleX, scaleY);
+        }
+    }
+
+    private static void resizeObjects(List<? extends AbstractFlyingObject> objects,
+                                      float scaleX, float scaleY) {
+        for (AbstractFlyingObject object : objects) {
+            object.setLocation(object.getLocationX() * scaleX, object.getLocationY() * scaleY);
+        }
+    }
+
+    @Override
+    protected void updateGame(Playfield frame) {
         if (gameOver) return;
-        scrollY = (scrollY + 1) % HEIGHT;
+        scrollY = (scrollY + 1) % backgroundHeight;
         if (collisionCooldown > 0) collisionCooldown--;
 
-        PointF target = touchTarget;
+        PointF target = touchTarget.getAndSet(null);
         if (target != null) {
-            float halfW = hero.getWidth() / 2f;
-            float halfH = hero.getHeight() / 2f;
-            hero.setLocation(clamp(target.x, halfW, WIDTH - halfW),
-                    clamp(target.y, halfH, HEIGHT - halfH));
+            moveHero(target.x / frame.scale, target.y / frame.scale, frame);
         }
 
         if (++spawnFrames >= spawnCycle) {
             spawnFrames = 0;
-            spawnEnemies();
+            spawnEnemies(frame);
         }
         if (++shootFrames >= shootCycle) {
             shootFrames = 0;
@@ -151,10 +176,10 @@ public class AircraftGame extends BaseGame {
             }
         }
 
-        for (AbstractEnemy enemy : enemies) enemy.forward();
-        for (BaseBullet bullet : heroBullets) bullet.forward();
-        for (BaseBullet bullet : enemyBullets) bullet.forward();
-        for (AbstractProp prop : props) prop.forward();
+        for (AbstractEnemy enemy : enemies) enemy.forward(frame.width, frame.height);
+        for (BaseBullet bullet : heroBullets) bullet.forward(frame.width, frame.height);
+        for (BaseBullet bullet : enemyBullets) bullet.forward(frame.width, frame.height);
+        for (AbstractProp prop : props) prop.forward(frame.width, frame.height);
 
         checkCollisions();
         if (!hero.notValid()) collectProps();
@@ -172,31 +197,38 @@ public class AircraftGame extends BaseGame {
         }
     }
 
+    private void moveHero(float x, float y, Playfield frame) {
+        float halfW = hero.getWidth() / 2f;
+        float halfH = hero.getHeight() / 2f;
+        hero.setLocation(clamp(x, halfW, frame.width - halfW),
+                clamp(y, halfH, frame.height - halfH));
+    }
+
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
 
-    private void spawnEnemies() {
+    private void spawnEnemies(Playfield frame) {
         if (enemies.size() >= maxEnemies) return;
         if (bossFactory != null && activeBoss == null
                 && score - scoreAtLastBoss >= bossSpawnScore) {
-            activeBoss = bossFactory.createAircraft(0);
+            activeBoss = bossFactory.createAircraft(0, frame.width, frame.height);
             enemies.add(activeBoss);
             scoreAtLastBoss = score;
             events.onBossChanged(true);
         }
         if (enemies.size() >= maxEnemies) return;
-        enemies.add(mob.createAircraft(0));
+        enemies.add(mob.createAircraft(0, frame.width, frame.height));
 
         int total = eliteWeight + plusWeight + proWeight;
         if (enemies.size() >= maxEnemies || total <= 0) return;
         int roll = random.nextInt(total);
         if (roll < eliteWeight) {
-            enemies.add(elite.createAircraft(0));
+            enemies.add(elite.createAircraft(0, frame.width, frame.height));
         } else if (roll < eliteWeight + plusWeight) {
-            enemies.add(elitePlus.createAircraft(0));
+            enemies.add(elitePlus.createAircraft(0, frame.width, frame.height));
         } else {
-            enemies.add(elitePro.createAircraft(0));
+            enemies.add(elitePro.createAircraft(0, frame.width, frame.height));
         }
     }
 
@@ -245,10 +277,12 @@ public class AircraftGame extends BaseGame {
     }
 
     @Override
-    protected void drawGame(Canvas canvas) {
-        backgroundArea.set(0, scrollY - HEIGHT, WIDTH, scrollY);
+    protected void drawGame(Canvas canvas, Playfield frame) {
+        float left = (frame.width - backgroundWidth) / 2f;
+        float right = left + backgroundWidth;
+        backgroundArea.set(left, scrollY - backgroundHeight, right, scrollY);
         canvas.drawBitmap(background, null, backgroundArea, paint);
-        backgroundArea.set(0, scrollY, WIDTH, scrollY + HEIGHT);
+        backgroundArea.set(left, scrollY, right, scrollY + backgroundHeight);
         canvas.drawBitmap(background, null, backgroundArea, paint);
 
         for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
@@ -262,8 +296,8 @@ public class AircraftGame extends BaseGame {
         canvas.drawText("SCORE " + score + "   HP " + hero.getHp(), 12, 32, paint);
         if (gameOver) {
             String message = "GAME OVER";
-            float x = (WIDTH - paint.measureText(message)) / 2;
-            canvas.drawText(message, x, HEIGHT / 2f, paint);
+            float x = (frame.width - paint.measureText(message)) / 2;
+            canvas.drawText(message, x, frame.height / 2f, paint);
         }
     }
 

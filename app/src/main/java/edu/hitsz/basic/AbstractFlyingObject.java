@@ -2,7 +2,6 @@ package edu.hitsz.basic;
 
 import edu.hitsz.aircraft.instance.AbstractAircraft;
 import edu.hitsz.application.ImageManager;
-import edu.hitsz.application.Main;
 
 import android.graphics.Bitmap;
 import java.util.Timer;
@@ -48,14 +47,18 @@ public abstract class AbstractFlyingObject {
      * 可飞行对象根据速度移动
      * 若飞行对象触碰到横向边界，横向速度反向
      */
-    public void forward() {
+    public void forward(float fieldWidth, float fieldHeight) {
         locationX += speedX;
         locationY += speedY;
-        if (locationX <= 0 || locationX >= Main.WINDOW_WIDTH) {
-            // 横向超出边界后反向
-            speedX = -speedX;
+        int maxX = (int) fieldWidth;
+        if (locationX <= 0) {
+            locationX = 0;
+            speedX = Math.abs(speedX);
+        } else if (locationX >= maxX) {
+            locationX = maxX;
+            speedX = -Math.abs(speedX);
         }
-        if (locationY >= Main.WINDOW_HEIGHT ) {
+        if (locationY >= fieldHeight) {
             vanish();
         }
     }

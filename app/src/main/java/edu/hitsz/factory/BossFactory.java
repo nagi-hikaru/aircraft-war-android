@@ -3,7 +3,6 @@ package edu.hitsz.factory;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.BossEnemy;
 import edu.hitsz.application.ImageManager;
-import edu.hitsz.application.Main;
 import edu.hitsz.utils.PropReader;
 
 //DONE:  boss 敌机工厂
@@ -34,15 +33,15 @@ public class BossFactory extends EnemyFactory {
      * @return 创建的Boss敌机对象
      */
     @Override
-    public AbstractEnemy createAircraft(int level) {
+    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
         // 播放Boss音乐
         // 累加Boss计数器
         num++;
         // 计算当前Boss的生命值（基础生命值 + 计数器 * 增长因子）
         int currHp = hp + num * hpIncreaseFactor;
         System.out.println("Boss HP: " + currHp);
-        return new BossEnemy((int) (Math.random() * (Main.WINDOW_WIDTH - ImageManager.BOSS_ENEMY_IMAGE.getWidth()))
-                , (int) (Math.random() * Main.WINDOW_HEIGHT * 0.05)
+        return new BossEnemy(spawnX(fieldWidth, ImageManager.BOSS_ENEMY_IMAGE.getWidth())
+                , spawnY(fieldHeight)
                 , speedX, speedY, currHp, shootNum, power, direction, score);
     }
 }

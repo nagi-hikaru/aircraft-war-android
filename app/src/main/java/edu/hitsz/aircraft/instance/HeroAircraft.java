@@ -166,7 +166,7 @@ public class HeroAircraft extends AbstractAircraft {
     }
 
     @Override
-    public void forward() {
-        // 英雄机由鼠标控制，不通过forward函数移动
+    public void forward(float fieldWidth, float fieldHeight) {
+        // 英雄机的位置由触屏控制。
     }
 }

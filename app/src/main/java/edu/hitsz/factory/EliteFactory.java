@@ -3,7 +3,6 @@ package edu.hitsz.factory;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.EliteEnemy;
 import edu.hitsz.application.ImageManager;
-import edu.hitsz.application.Main;
 import edu.hitsz.prop.SubjectProp;
 import edu.hitsz.utils.PropReader;
 
@@ -34,9 +33,9 @@ public class EliteFactory extends EnemyFactory {
      * @return 创建的精英敌机对象
      */
     @Override
-    public AbstractEnemy createAircraft(int level) {
-        AbstractEnemy eliteEnemy = new EliteEnemy((int) (Math.random() * (Main.WINDOW_WIDTH - ImageManager.Elite_ENEMY_IMAGE.getWidth()))
-                , (int) (Math.random() * Main.WINDOW_HEIGHT * 0.05)
+    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
+        AbstractEnemy eliteEnemy = new EliteEnemy(spawnX(fieldWidth, ImageManager.Elite_ENEMY_IMAGE.getWidth())
+                , spawnY(fieldHeight)
                 , (int)(speedX * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(speedY * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(hp * Math.pow(hpIncreaseFactor / 100.0,  level))

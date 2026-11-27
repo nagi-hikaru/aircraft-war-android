@@ -17,12 +17,25 @@ public abstract class BaseGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
     private static final String TAG = "AircraftWar";
     private static final int FRAME_MS = 40;
-    protected static final int WIDTH = Main.WINDOW_WIDTH;
-    protected static final int HEIGHT = Main.WINDOW_HEIGHT;
+    protected static final class Playfield {
+        final float width;
+        final float height;
+        final float scale;
+
+        Playfield(int pixelWidth, int pixelHeight) {
+            float widthScale = pixelWidth / (float) Main.WINDOW_WIDTH;
+            float heightScale = pixelHeight / (float) Main.WINDOW_HEIGHT;
+            // Keep the original minimum playfield and extend whichever axis has room.
+            scale = Math.min(widthScale, heightScale);
+            width = widthScale <= heightScale ? Main.WINDOW_WIDTH : pixelWidth / scale;
+            height = heightScale <= widthScale ? Main.WINDOW_HEIGHT : pixelHeight / scale;
+        }
+    }
 
     protected final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
             | Paint.FILTER_BITMAP_FLAG);
-    private volatile RectF viewport = new RectF();
+    private volatile Playfield playfield;
+    private Playfield appliedPlayfield;
     private volatile boolean running;
     private volatile boolean paused;
     private Thread gameThread;
@@ -43,11 +56,7 @@ public abstract class BaseGame extends SurfaceView
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
-        float scale = Math.min(w / (float) WIDTH, h / (float) HEIGHT);
-        float left = (w - WIDTH * scale) / 2;
-        float top = (h - HEIGHT * scale) / 2;
-        viewport = new RectF(left, top, left + WIDTH * scale,
-                top + HEIGHT * scale);
+        playfield = w > 0 && h > 0 ? new Playfield(w, h) : null;
     }
 
     @Override
@@ -65,7 +74,7 @@ public abstract class BaseGame extends SurfaceView
             }
         }
         gameThread = null;
-        viewport = new RectF();
+        playfield = null;
         Log.d(TAG, "render thread stopped");
         if (interrupted) Thread.currentThread().interrupt();
     }
@@ -74,8 +83,16 @@ public abstract class BaseGame extends SurfaceView
     public void run() {
         while (running) {
             long start = android.os.SystemClock.uptimeMillis();
-            if (!paused) updateGame();
-            renderFrame();
+            Playfield frame = playfield;
+            if (frame != null) {
+                if (appliedPlayfield == null || appliedPlayfield.width != frame.width
+                        || appliedPlayfield.height != frame.height) {
+                    onPlayfieldChanged(appliedPlayfield, frame);
+                    appliedPlayfield = frame;
+                }
+                if (!paused) updateGame(frame);
+                renderFrame(frame);
+            }
             long remaining = FRAME_MS - (android.os.SystemClock.uptimeMillis() - start);
             try {
                 Thread.sleep(Math.max(1, remaining));
@@ -85,18 +102,14 @@ public abstract class BaseGame extends SurfaceView
         }
     }
 
-    private void renderFrame() {
-        RectF area = viewport;
-        if (area.isEmpty()) return;
+    private void renderFrame(Playfield frame) {
         SurfaceHolder holder = getHolder();
         Canvas canvas = holder.lockCanvas();
         if (canvas == null) return;
         try {
             canvas.drawColor(Color.BLACK);
-            canvas.clipRect(area);
-            canvas.translate(area.left, area.top);
-            canvas.scale(area.width() / WIDTH, area.height() / HEIGHT);
-            drawGame(canvas);
+            canvas.scale(frame.scale, frame.scale);
+            drawGame(canvas, frame);
         } finally {
             holder.unlockCanvasAndPost(canvas);
         }
@@ -110,13 +123,11 @@ public abstract class BaseGame extends SurfaceView
         return paused;
     }
 
-    protected void updateGame() {}
+    protected abstract void onPlayfieldChanged(Playfield previous, Playfield current);
 
-    protected final RectF gameViewport() {
-        return new RectF(viewport);
-    }
+    protected abstract void updateGame(Playfield frame);
 
-    protected abstract void drawGame(Canvas canvas);
+    protected abstract void drawGame(Canvas canvas, Playfield frame);
 
     protected final void drawSprite(Canvas c, Bitmap image, float x, float y) {
         float halfW = image.getWidth() / 2f;
