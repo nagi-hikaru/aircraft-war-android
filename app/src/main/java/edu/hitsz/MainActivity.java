@@ -1,29 +1,38 @@
 package edu.hitsz;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowInsets;
-import android.widget.FrameLayout;
-
-import edu.hitsz.state.game.EasyGame;
+import android.widget.Switch;
 
 public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
-        FrameLayout root = new FrameLayout(this);
-        EasyGame view = new EasyGame(this);
-        root.addView(view, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
+        setContentView(R.layout.activity_main);
+
+        View menu = findViewById(R.id.menu_root);
+        menu.setOnApplyWindowInsetsListener((view, insets) -> {
             Insets bars = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsets.CONSUMED;
         });
-        setContentView(root);
+
+        findViewById(R.id.button_easy).setOnClickListener(view -> startGame("easy"));
+        findViewById(R.id.button_medium).setOnClickListener(view -> startGame("medium"));
+        findViewById(R.id.button_hell).setOnClickListener(view -> startGame("hell"));
+    }
+
+    private void startGame(String mode) {
+        Switch audioSwitch = findViewById(R.id.switch_audio);
+        Intent intent = new Intent(this, GameActivity.class);
+        intent.putExtra("difficulty", mode);
+        intent.putExtra("audio_enabled", audioSwitch.isChecked());
+        startActivity(intent);
     }
 }
