@@ -8,13 +8,21 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
 
-import java.util.Arrays;
+import java.util.List;
 
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.RankAdapter;
+import edu.hitsz.rank.dao.RankDao;
+import edu.hitsz.rank.dao.RankStore;
 
 public class RankActivity extends Activity {
+    private RankAdapter adapter;
+    private RankDao dao;
+    private TextView emptyView;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -37,12 +45,33 @@ public class RankActivity extends Activity {
         findViewById(R.id.button_rank_back).setOnClickListener(view -> finish());
 
         ListView list = findViewById(R.id.lv_rank);
-        list.setEmptyView(findViewById(R.id.rank_empty));
-        RankAdapter adapter = new RankAdapter(this);
+        emptyView = findViewById(R.id.rank_empty);
+        list.setEmptyView(emptyView);
+        dao = RankStore.get(this);
+        adapter = new RankAdapter(this);
         list.setAdapter(adapter);
-        adapter.replaceRows(Arrays.asList(
-                new Rank("sample-1", getString(R.string.rank_sample_player_one), 980, 0L),
-                new Rank("sample-2", getString(R.string.rank_sample_player_two), 865, 0L),
-                new Rank("sample-3", getString(R.string.rank_sample_player_three), 742, 0L)));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        RankStore.execute(() -> {
+            try {
+                List<Rank> records = dao.list();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    emptyView.setText(R.string.rank_empty);
+                    adapter.replaceRows(records);
+                });
+            } catch (RuntimeException error) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    emptyView.setText(R.string.rank_read_failed);
+                    if (adapter.getCount() > 0) {
+                        Toast.makeText(this, R.string.rank_read_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 }

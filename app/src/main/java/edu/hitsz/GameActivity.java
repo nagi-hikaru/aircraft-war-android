@@ -2,24 +2,37 @@ package edu.hitsz;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+
+import java.util.UUID;
 
 import edu.hitsz.music.MyMediaPlayer;
 import edu.hitsz.music.MySoundPool;
+import edu.hitsz.rank.Rank;
+import edu.hitsz.rank.dao.RankDao;
+import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.state.game.AircraftGame;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final String rankId = UUID.randomUUID().toString();
     private MyMediaPlayer music;
     private MySoundPool effects;
     private boolean visible;
     private Integer finalScore;
     private AlertDialog resultDialog;
+    private AlertDialog saveDialog;
+    private long finishedAt;
+    private boolean scoreSaved;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,7 +64,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     protected void onStart() {
         super.onStart();
         visible = true;
-        if (finalScore != null) {
+        if (scoreSaved) {
+            openRanking();
+        } else if (finalScore != null) {
             showResult();
         } else if (music != null) {
             music.resume();
@@ -77,6 +92,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             effects.release();
             effects = null;
         }
+        if (saveDialog != null) saveDialog.dismiss();
         if (resultDialog != null) resultDialog.dismiss();
         super.onDestroy();
     }
@@ -107,6 +123,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         mainHandler.post(() -> {
             if (isFinishing() || isDestroyed() || finalScore != null) return;
             finalScore = score;
+            finishedAt = System.currentTimeMillis();
             if (music != null) music.pause();
             showResult();
         });
@@ -119,7 +136,78 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
                 .setTitle(R.string.game_over_title)
                 .setMessage(getString(R.string.game_over_score, finalScore))
                 .setPositiveButton(R.string.return_to_menu, (dialog, which) -> finish())
+                .setNeutralButton(R.string.rank_save_result, null)
                 .setCancelable(false)
                 .show();
+        resultDialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                .setOnClickListener(view -> showSaveScoreDialog());
+    }
+
+    private void showSaveScoreDialog() {
+        if (saveDialog != null) return;
+        EditText nameInput = new EditText(this);
+        nameInput.setHint(R.string.rank_player_name);
+        nameInput.setSingleLine(true);
+        nameInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+
+        FrameLayout container = new FrameLayout(this);
+        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
+        container.setPadding(padding, 0, padding, 0);
+        container.addView(nameInput, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.rank_save_result)
+                .setView(container)
+                .setPositiveButton(R.string.rank_save, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        saveDialog = dialog;
+        dialog.setOnDismissListener(ignored -> saveDialog = null);
+        dialog.show();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> saveScore(nameInput, dialog));
+    }
+
+    private void saveScore(EditText nameInput, AlertDialog dialog) {
+        String name = nameInput.getText().toString().trim();
+        if (name.isEmpty()) {
+            nameInput.setError(getString(R.string.rank_name_required));
+            return;
+        }
+        Rank record = new Rank(rankId, name, finalScore, finishedAt);
+        RankDao dao = RankStore.get(this);
+        Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        save.setEnabled(false);
+        cancel.setEnabled(false);
+        nameInput.setEnabled(false);
+        dialog.setCancelable(false);
+
+        RankStore.execute(() -> {
+            try {
+                dao.insert(record);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    scoreSaved = true;
+                    if (visible) openRanking();
+                });
+            } catch (RuntimeException error) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    save.setEnabled(true);
+                    cancel.setEnabled(true);
+                    nameInput.setEnabled(true);
+                    dialog.setCancelable(true);
+                    nameInput.setError(getString(R.string.rank_save_failed));
+                });
+            }
+        });
+    }
+
+    private void openRanking() {
+        startActivity(new Intent(this, RankActivity.class));
+        finish();
     }
 }
