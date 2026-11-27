@@ -2,6 +2,7 @@ package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Bundle;
@@ -44,7 +45,8 @@ public class RankActivity extends Activity {
             }
             return WindowInsets.CONSUMED;
         });
-        findViewById(R.id.button_rank_back).setOnClickListener(view -> finish());
+        findViewById(R.id.button_rank_back).setOnClickListener(view ->
+                navigateUpTo(new Intent(this, MainActivity.class)));
 
         ListView list = findViewById(R.id.lv_rank);
         emptyView = findViewById(R.id.rank_empty);

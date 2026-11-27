@@ -6,7 +6,6 @@ import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.Switch;
 
 import edu.hitsz.R;
 
@@ -25,18 +24,10 @@ public class MainActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
 
-        findViewById(R.id.button_easy).setOnClickListener(view -> startGame("easy"));
-        findViewById(R.id.button_medium).setOnClickListener(view -> startGame("medium"));
-        findViewById(R.id.button_hell).setOnClickListener(view -> startGame("hell"));
+        findViewById(R.id.button_start).setOnClickListener(view ->
+                startActivity(new Intent(this, DifficultyActivity.class)));
         findViewById(R.id.button_rank).setOnClickListener(view ->
                 startActivity(new Intent(this, RankActivity.class)));
-    }
-
-    private void startGame(String mode) {
-        Switch audioSwitch = findViewById(R.id.switch_audio);
-        Intent intent = new Intent(this, GameActivity.class);
-        intent.putExtra("difficulty", mode);
-        intent.putExtra("audio_enabled", audioSwitch.isChecked());
-        startActivity(intent);
+        findViewById(R.id.button_quit).setOnClickListener(view -> finish());
     }
 }

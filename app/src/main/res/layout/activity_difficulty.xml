@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#122A40">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:src="@drawable/home_sky" />
+
+    <ScrollView
+        android:id="@+id/difficulty_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:text="@string/choose_difficulty"
+                android:textColor="#F3FAFF"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_easy"
+                style="@style/Widget.AircraftWar2026.HomeButton"
+                android:layout_width="184dp"
+                android:layout_height="wrap_content"
+                android:text="@string/difficulty_easy" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_medium"
+                style="@style/Widget.AircraftWar2026.HomeButton"
+                android:layout_width="184dp"
+                android:layout_height="wrap_content"
+                android:text="@string/difficulty_medium" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_hell"
+                style="@style/Widget.AircraftWar2026.HomeButton"
+                android:layout_width="184dp"
+                android:layout_height="wrap_content"
+                android:text="@string/difficulty_hell" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_difficulty_back"
+                style="@style/Widget.AircraftWar2026.HomeButton"
+                android:layout_width="184dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/return_to_menu" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

@@ -1,10 +1,17 @@
 <resources>
     <string name="app_name">AircraftWar2026</string>
+    <string name="home_title">飞机大战</string>
+    <string name="home_start">开始游戏</string>
+    <string name="home_quit">退出游戏</string>
     <string name="choose_difficulty">选择难度</string>
     <string name="difficulty_easy">简单</string>
     <string name="difficulty_medium">普通</string>
     <string name="difficulty_hell">地狱</string>
-    <string name="audio_enabled">音乐与音效</string>
+    <string name="game_mute">关闭声音</string>
+    <string name="game_unmute">开启声音</string>
+    <string name="game_pause">暂停游戏</string>
+    <string name="game_resume">继续游戏</string>
+    <string name="game_paused">已暂停</string>
     <string name="game_over_title">游戏结束</string>
     <string name="game_over_score">本局得分：%1$d</string>
     <string name="return_to_menu">返回菜单</string>

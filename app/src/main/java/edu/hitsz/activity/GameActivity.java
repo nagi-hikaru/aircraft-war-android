@@ -8,10 +8,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 
 import java.util.UUID;
 
@@ -28,7 +30,13 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private final String rankId = UUID.randomUUID().toString();
     private MyMediaPlayer music;
     private MySoundPool effects;
+    private AircraftGame game;
+    private ImageButton audioButton;
+    private ImageButton pauseButton;
+    private View pauseMessage;
     private boolean visible;
+    private boolean audioEnabled = true;
+    private boolean paused;
     private Integer finalScore;
     private AlertDialog resultDialog;
     private AlertDialog saveDialog;
@@ -39,17 +47,18 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
-        FrameLayout root = new FrameLayout(this);
+        setContentView(R.layout.activity_game);
+        View root = findViewById(R.id.game_root);
+        FrameLayout gameContainer = findViewById(R.id.game_surface_container);
         String mode = getIntent().getStringExtra("difficulty");
         if (!"medium".equals(mode) && !"hell".equals(mode)) {
             mode = "easy";
         }
-        if (getIntent().getBooleanExtra("audio_enabled", true)) {
-            music = new MyMediaPlayer(this);
-            effects = new MySoundPool(this);
-        }
-        AircraftGame view = new AircraftGame(this, mode, this);
-        root.addView(view, new FrameLayout.LayoutParams(
+        music = new MyMediaPlayer(this);
+        effects = new MySoundPool(this);
+        game = new AircraftGame(this, mode, this);
+        game.setPaused(true);
+        gameContainer.addView(game, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -58,7 +67,21 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsets.CONSUMED;
         });
-        setContentView(root);
+        audioButton = findViewById(R.id.button_game_audio);
+        pauseButton = findViewById(R.id.button_game_pause);
+        pauseMessage = findViewById(R.id.game_paused_message);
+        audioButton.setOnClickListener(view -> {
+            audioEnabled = !audioEnabled;
+            updateControls();
+            updatePlayback();
+        });
+        pauseButton.setOnClickListener(view -> {
+            if (finalScore != null) return;
+            paused = !paused;
+            updateControls();
+            updatePlayback();
+        });
+        updateControls();
     }
 
     @Override
@@ -69,16 +92,39 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             openRanking();
         } else if (finalScore != null) {
             showResult();
-        } else if (music != null) {
+        } else {
+            updatePlayback();
+        }
+    }
+
+    private void updateControls() {
+        audioButton.setImageResource(audioEnabled
+                ? R.drawable.ic_game_volume_on : R.drawable.ic_game_volume_off);
+        audioButton.setContentDescription(getString(audioEnabled
+                ? R.string.game_mute : R.string.game_unmute));
+        pauseButton.setImageResource(paused ? R.drawable.ic_game_play : R.drawable.ic_game_pause);
+        pauseButton.setContentDescription(getString(paused ? R.string.game_resume : R.string.game_pause));
+        pauseMessage.setVisibility(paused && finalScore == null ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean canPlayGame() {
+        return visible && !paused && finalScore == null;
+    }
+
+    private void updatePlayback() {
+        game.setPaused(!canPlayGame());
+        if (audioEnabled && canPlayGame()) {
             music.resume();
+        } else {
+            music.pause();
+            effects.pause();
         }
     }
 
     @Override
     protected void onStop() {
         visible = false;
-        if (music != null) music.pause();
-        if (effects != null) effects.pause();
+        updatePlayback();
         super.onStop();
     }
 
@@ -108,14 +154,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     @Override
     public void onBulletHit() {
         mainHandler.post(() -> {
-            if (visible && finalScore == null && effects != null) effects.playHit();
+            if (audioEnabled && canPlayGame() && effects != null) effects.playHit();
         });
     }
 
     @Override
     public void onSupplyCollected(boolean bomb) {
         mainHandler.post(() -> {
-            if (visible && finalScore == null && effects != null) effects.playSupply(bomb);
+            if (audioEnabled && canPlayGame() && effects != null) effects.playSupply(bomb);
         });
     }
 
@@ -125,18 +171,20 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             if (isFinishing() || isDestroyed() || finalScore != null) return;
             finalScore = score;
             finishedAt = System.currentTimeMillis();
-            if (music != null) music.pause();
+            updateControls();
+            updatePlayback();
             showResult();
         });
     }
 
     private void showResult() {
         if (!visible || isFinishing() || resultDialog != null) return;
-        if (effects != null) effects.playGameOver();
+        if (audioEnabled && effects != null) effects.playGameOver();
         resultDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.game_over_title)
                 .setMessage(getString(R.string.game_over_score, finalScore))
-                .setPositiveButton(R.string.return_to_menu, (dialog, which) -> finish())
+                .setPositiveButton(R.string.return_to_menu, (dialog, which) ->
+                        navigateUpTo(new Intent(this, MainActivity.class)))
                 .setNeutralButton(R.string.rank_save_result, null)
                 .setCancelable(false)
                 .show();

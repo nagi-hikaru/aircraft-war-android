@@ -102,6 +102,7 @@ public class AircraftGame extends BaseGame {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (isPaused()) return true;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
             RectF area = gameViewport();

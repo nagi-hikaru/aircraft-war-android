@@ -24,6 +24,7 @@ public abstract class BaseGame extends SurfaceView
             | Paint.FILTER_BITMAP_FLAG);
     private volatile RectF viewport = new RectF();
     private volatile boolean running;
+    private volatile boolean paused;
     private Thread gameThread;
 
     public BaseGame(Context context) {
@@ -73,7 +74,7 @@ public abstract class BaseGame extends SurfaceView
     public void run() {
         while (running) {
             long start = android.os.SystemClock.uptimeMillis();
-            updateGame();
+            if (!paused) updateGame();
             renderFrame();
             long remaining = FRAME_MS - (android.os.SystemClock.uptimeMillis() - start);
             try {
@@ -99,6 +100,14 @@ public abstract class BaseGame extends SurfaceView
         } finally {
             holder.unlockCanvasAndPost(canvas);
         }
+    }
+
+    public final void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    protected final boolean isPaused() {
+        return paused;
     }
 
     protected void updateGame() {}
