@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.PointF;
 import android.graphics.RectF;
+import android.util.Log;
 import android.view.MotionEvent;
 
 import edu.hitsz.aircraft.instance.AbstractEnemy;
@@ -25,8 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-public class EasyGame extends BaseGame {
-    private static final String MODE = "easy";
+public class AircraftGame extends BaseGame {
+    private final String mode;
+    private final Bitmap background;
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
@@ -42,17 +44,28 @@ public class EasyGame extends BaseGame {
     private int scrollY, collisionCooldown, score;
     private boolean gameOver;
 
-    public EasyGame(Context context) {
+    public AircraftGame(Context context, String mode) {
         super(context);
+        this.mode = mode;
         PropReader.init(context.getAssets());
         ImageManager.init(context.getResources());
+        switch (mode) {
+            case "medium":
+                background = ImageManager.MEDIUM_BACKGROUND_IMAGE;
+                break;
+            case "hell":
+                background = ImageManager.HELL_BACKGROUND_IMAGE;
+                break;
+            default:
+                background = ImageManager.EASY_BACKGROUND_IMAGE;
+        }
         SubjectProp.clearObservers();
         hero = HeroAircraft.getInstance();
         hero.reset();
-        mob = new MobFactory(MODE);
-        elite = new EliteFactory(MODE);
-        elitePlus = new ElitePlusFactory(MODE);
-        elitePro = new EliteProFactory(MODE);
+        mob = new MobFactory(mode);
+        elite = new EliteFactory(mode);
+        elitePlus = new ElitePlusFactory(mode);
+        elitePro = new EliteProFactory(mode);
         maxEnemies = config("enemyMaxNumber");
         spawnCycle = config("enemySpawnCycle");
         shootCycle = config("shootCycle");
@@ -60,10 +73,12 @@ public class EasyGame extends BaseGame {
         eliteWeight = config("elitePossibility");
         plusWeight = config("elitePlusPossibility");
         proWeight = config("eliteProPossibility");
+        Log.d("AircraftWar", "mode=" + mode + ", maxEnemies=" + maxEnemies
+                + ", spawnCycle=" + spawnCycle);
     }
 
-    private static int config(String key) {
-        return PropReader.getValue(MODE, key);
+    private int config(String key) {
+        return PropReader.getValue(mode, key);
     }
 
     @Override
@@ -178,11 +193,10 @@ public class EasyGame extends BaseGame {
 
     @Override
     protected void drawGame(Canvas canvas) {
-        Bitmap bg = ImageManager.EASY_BACKGROUND_IMAGE;
         backgroundArea.set(0, scrollY - HEIGHT, WIDTH, scrollY);
-        canvas.drawBitmap(bg, null, backgroundArea, paint);
+        canvas.drawBitmap(background, null, backgroundArea, paint);
         backgroundArea.set(0, scrollY, WIDTH, scrollY + HEIGHT);
-        canvas.drawBitmap(bg, null, backgroundArea, paint);
+        canvas.drawBitmap(background, null, backgroundArea, paint);
 
         for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
         for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);

@@ -8,12 +8,16 @@ import java.util.Properties;
 public final class PropReader {
     private static Properties general;
     private static Properties easy;
+    private static Properties medium;
+    private static Properties hell;
 
     private PropReader() {}
 
     public static synchronized void init(AssetManager assets) {
         if (easy != null) return;
         general = load(assets, "config/general.properties");
+        medium = load(assets, "config/medium.properties");
+        hell = load(assets, "config/hell.properties");
         easy = load(assets, "config/easy.properties");
     }
 
@@ -32,10 +36,16 @@ public final class PropReader {
     }
 
     public static int getValue(String mode, String key) {
-        if (!"easy".equals(mode)) {
-            throw new IllegalArgumentException("Unsupported mode: " + mode);
+        switch (mode) {
+            case "easy":
+                return read(easy, key);
+            case "medium":
+                return read(medium, key);
+            case "hell":
+                return read(hell, key);
+            default:
+                throw new IllegalArgumentException("Unsupported mode: " + mode);
         }
-        return read(easy, key);
     }
 
     private static int read(Properties properties, String key) {
