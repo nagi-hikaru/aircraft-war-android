@@ -14,6 +14,7 @@ import edu.hitsz.aircraft.instance.HeroAircraft;
 import edu.hitsz.application.ImageManager;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
+import edu.hitsz.factory.BossFactory;
 import edu.hitsz.factory.EliteFactory;
 import edu.hitsz.factory.ElitePlusFactory;
 import edu.hitsz.factory.EliteProFactory;
@@ -27,7 +28,12 @@ import java.util.List;
 import java.util.Random;
 
 public class AircraftGame extends BaseGame {
+    public interface GameEvents {
+        void onBossChanged(boolean active);
+    }
+
     private final String mode;
+    private final GameEvents events;
     private final Bitmap background;
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
@@ -35,6 +41,8 @@ public class AircraftGame extends BaseGame {
     private final List<BaseBullet> enemyBullets = new ArrayList<>();
     private final HeroAircraft hero;
     private final EnemyFactory mob, elite, elitePlus, elitePro;
+    private final EnemyFactory bossFactory;
+    private final int bossSpawnScore;
     private final int maxEnemies, spawnCycle, shootCycle, enemyShootCycle;
     private final int eliteWeight, plusWeight, proWeight;
     private final RectF backgroundArea = new RectF();
@@ -43,10 +51,13 @@ public class AircraftGame extends BaseGame {
     private int spawnFrames, shootFrames, enemyShootFrames;
     private int scrollY, collisionCooldown, score;
     private boolean gameOver;
+    private AbstractEnemy activeBoss;
+    private int scoreAtLastBoss;
 
-    public AircraftGame(Context context, String mode) {
+    public AircraftGame(Context context, String mode, GameEvents events) {
         super(context);
         this.mode = mode;
+        this.events = events;
         PropReader.init(context.getAssets());
         ImageManager.init(context.getResources());
         switch (mode) {
@@ -66,6 +77,8 @@ public class AircraftGame extends BaseGame {
         elite = new EliteFactory(mode);
         elitePlus = new ElitePlusFactory(mode);
         elitePro = new EliteProFactory(mode);
+        bossFactory = "easy".equals(mode) ? null : new BossFactory(mode);
+        bossSpawnScore = config("bossSpawnScore");
         maxEnemies = config("enemyMaxNumber");
         spawnCycle = config("enemySpawnCycle");
         shootCycle = config("shootCycle");
@@ -136,6 +149,10 @@ public class AircraftGame extends BaseGame {
         for (BaseBullet bullet : enemyBullets) bullet.forward();
 
         checkCollisions();
+        if (activeBoss != null && activeBoss.notValid()) {
+            activeBoss = null;
+            events.onBossChanged(false);
+        }
         enemies.removeIf(AbstractFlyingObject::notValid);
         heroBullets.removeIf(AbstractFlyingObject::notValid);
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
@@ -147,6 +164,14 @@ public class AircraftGame extends BaseGame {
     }
 
     private void spawnEnemies() {
+        if (enemies.size() >= maxEnemies) return;
+        if (bossFactory != null && activeBoss == null
+                && score - scoreAtLastBoss >= bossSpawnScore) {
+            activeBoss = bossFactory.createAircraft(0);
+            enemies.add(activeBoss);
+            scoreAtLastBoss = score;
+            events.onBossChanged(true);
+        }
         if (enemies.size() >= maxEnemies) return;
         enemies.add(mob.createAircraft(0));
 
