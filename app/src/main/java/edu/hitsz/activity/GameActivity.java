@@ -1,4 +1,4 @@
-package edu.hitsz;
+package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 
 import java.util.UUID;
 
+import edu.hitsz.R;
 import edu.hitsz.music.MyMediaPlayer;
 import edu.hitsz.music.MySoundPool;
 import edu.hitsz.rank.Rank;

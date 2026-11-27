@@ -1,4 +1,4 @@
-package edu.hitsz;
+package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 import java.util.List;
 
+import edu.hitsz.R;
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.RankAdapter;
 import edu.hitsz.rank.dao.RankDao;

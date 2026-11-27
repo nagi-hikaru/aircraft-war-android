@@ -1,4 +1,4 @@
-package edu.hitsz;
+package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Switch;
+
+import edu.hitsz.R;
 
 public class MainActivity extends Activity {
     @Override
