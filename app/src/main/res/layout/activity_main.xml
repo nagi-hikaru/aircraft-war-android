@@ -31,6 +31,12 @@
         android:layout_height="wrap_content"
         android:text="@string/difficulty_hell" />
 
+    <Button
+        android:id="@+id/button_rank"
+        android:layout_width="160dp"
+        android:layout_height="wrap_content"
+        android:text="@string/rank_title" />
+
     <Switch
         android:id="@+id/switch_audio"
         android:layout_width="wrap_content"

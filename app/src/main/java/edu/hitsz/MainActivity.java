@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame("easy"));
         findViewById(R.id.button_medium).setOnClickListener(view -> startGame("medium"));
         findViewById(R.id.button_hell).setOnClickListener(view -> startGame("hell"));
+        findViewById(R.id.button_rank).setOnClickListener(view ->
+                startActivity(new Intent(this, RankActivity.class)));
     }
 
     private void startGame(String mode) {

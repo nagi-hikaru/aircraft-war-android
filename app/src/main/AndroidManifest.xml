@@ -12,6 +12,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar2026">
         <activity
+            android:name=".RankActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".GameActivity"
             android:exported="false" />
 
