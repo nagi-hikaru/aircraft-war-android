@@ -12,7 +12,7 @@ public final class RankStore {
     private RankStore() {}
 
     public static synchronized RankDao get(Context context) {
-        if (dao == null) dao = new FileRankDao(context);
+        if (dao == null) dao = new SqliteRankDao(context);
         return dao;
     }
 
