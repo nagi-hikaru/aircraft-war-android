@@ -5,4 +5,7 @@
     <string name="difficulty_medium">普通</string>
     <string name="difficulty_hell">地狱</string>
     <string name="audio_enabled">音乐与音效</string>
+    <string name="game_over_title">游戏结束</string>
+    <string name="game_over_score">本局得分：%1$d</string>
+    <string name="return_to_menu">返回菜单</string>
 </resources>

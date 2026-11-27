@@ -20,6 +20,8 @@ import edu.hitsz.factory.ElitePlusFactory;
 import edu.hitsz.factory.EliteProFactory;
 import edu.hitsz.factory.EnemyFactory;
 import edu.hitsz.factory.MobFactory;
+import edu.hitsz.prop.AbstractProp;
+import edu.hitsz.prop.BombProp;
 import edu.hitsz.prop.SubjectProp;
 import edu.hitsz.utils.PropReader;
 
@@ -30,6 +32,9 @@ import java.util.Random;
 public class AircraftGame extends BaseGame {
     public interface GameEvents {
         void onBossChanged(boolean active);
+        void onBulletHit();
+        void onSupplyCollected(boolean bomb);
+        void onGameOver(int score);
     }
 
     private final String mode;
@@ -39,6 +44,7 @@ public class AircraftGame extends BaseGame {
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
     private final List<BaseBullet> enemyBullets = new ArrayList<>();
+    private final List<AbstractProp> props = new ArrayList<>();
     private final HeroAircraft hero;
     private final EnemyFactory mob, elite, elitePlus, elitePro;
     private final EnemyFactory bossFactory;
@@ -147,8 +153,10 @@ public class AircraftGame extends BaseGame {
         for (AbstractEnemy enemy : enemies) enemy.forward();
         for (BaseBullet bullet : heroBullets) bullet.forward();
         for (BaseBullet bullet : enemyBullets) bullet.forward();
+        for (AbstractProp prop : props) prop.forward();
 
         checkCollisions();
+        if (!hero.notValid()) collectProps();
         if (activeBoss != null && activeBoss.notValid()) {
             activeBoss = null;
             events.onBossChanged(false);
@@ -156,7 +164,11 @@ public class AircraftGame extends BaseGame {
         enemies.removeIf(AbstractFlyingObject::notValid);
         heroBullets.removeIf(AbstractFlyingObject::notValid);
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
-        gameOver = hero.getHp() <= 0;
+        props.removeIf(AbstractFlyingObject::notValid);
+        if (hero.getHp() <= 0) {
+            gameOver = true;
+            events.onGameOver(score);
+        }
     }
 
     private static float clamp(float value, float min, float max) {
@@ -194,7 +206,11 @@ public class AircraftGame extends BaseGame {
                 if (enemy.notValid() || !enemy.crash(bullet)) continue;
                 enemy.decreaseHp(bullet.getPower());
                 bullet.vanish();
-                if (enemy.notValid()) score += enemy.getScore();
+                events.onBulletHit();
+                if (enemy.notValid()) {
+                    score += enemy.getScore();
+                    props.addAll(enemy.spawnProp());
+                }
                 break;
             }
         }
@@ -203,6 +219,7 @@ public class AircraftGame extends BaseGame {
             if (!bullet.notValid() && hero.crash(bullet)) {
                 if (collisionCooldown == 0) hero.decreaseHp(bullet.getPower());
                 bullet.vanish();
+                events.onBulletHit();
             }
         }
         for (AbstractEnemy enemy : enemies) {
@@ -212,6 +229,16 @@ public class AircraftGame extends BaseGame {
                     hero.decreaseHp(50);
                     collisionCooldown = 3;
                 }
+            }
+        }
+    }
+
+    private void collectProps() {
+        for (AbstractProp prop : props) {
+            if (!prop.notValid() && hero.crash(prop)) {
+                prop.activate();
+                prop.vanish();
+                events.onSupplyCollected(prop instanceof BombProp);
             }
         }
     }
@@ -226,6 +253,7 @@ public class AircraftGame extends BaseGame {
         for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
         for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);
         for (AbstractEnemy enemy : enemies) drawObject(canvas, enemy);
+        for (AbstractProp prop : props) drawObject(canvas, prop);
         if (!hero.notValid()) drawObject(canvas, hero);
 
         paint.setColor(Color.WHITE);
