@@ -7,12 +7,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.TextView;
 
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import edu.hitsz.R;
 
@@ -20,8 +22,11 @@ public final class RankAdapter extends BaseAdapter {
     private final LayoutInflater inflater;
     private final List<Rank> rows = new ArrayList<>();
 
-    public RankAdapter(Context context) {
+    private final Consumer<Rank> onDelete;
+
+    public RankAdapter(Context context, Consumer<Rank> onDelete) {
         inflater = LayoutInflater.from(context);
+        this.onDelete = onDelete;
     }
 
     public void replaceRows(List<Rank> records) {
@@ -57,6 +62,9 @@ public final class RankAdapter extends BaseAdapter {
         holder.position.setText(String.valueOf(position + 1));
         holder.name.setText(record.name);
         holder.score.setText(String.valueOf(record.score));
+        holder.delete.setContentDescription(parent.getContext().getString(
+                R.string.rank_delete_description, position + 1, record.name));
+        holder.delete.setOnClickListener(view -> onDelete.accept(record));
 
         boolean first = position == 0;
         holder.position.setTypeface(null, first ? Typeface.BOLD : Typeface.NORMAL);
@@ -72,11 +80,13 @@ public final class RankAdapter extends BaseAdapter {
         final TextView position;
         final TextView name;
         final TextView score;
+        final Button delete;
 
         RowHolder(View row) {
             position = row.findViewById(R.id.row_position);
             name = row.findViewById(R.id.row_name);
             score = row.findViewById(R.id.row_score);
+            delete = row.findViewById(R.id.row_delete);
         }
     }
 }

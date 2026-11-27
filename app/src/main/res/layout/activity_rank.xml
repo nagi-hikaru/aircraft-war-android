@@ -56,6 +56,11 @@
                 android:gravity="end"
                 android:text="@string/rank_score"
                 android:textAppearance="?attr/textAppearanceLabelLarge" />
+
+            <Space
+                android:layout_width="@dimen/rank_delete_width"
+                android:layout_height="1dp"
+                android:layout_marginStart="8dp" />
         </LinearLayout>
 
         <FrameLayout

@@ -32,8 +32,8 @@
 
     <Button
         android:id="@+id/row_delete"
-        android:layout_width="wrap_content"
+        android:layout_width="@dimen/rank_delete_width"
         android:layout_height="wrap_content"
-        android:text="@string/rank_delete"
-        android:visibility="gone" />
+        android:layout_marginStart="8dp"
+        android:text="@string/rank_delete" />
 </LinearLayout>

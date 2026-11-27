@@ -63,7 +63,10 @@ public final class FileRankDao implements RankDao {
 
     @Override
     public boolean delete(String id) {
-        throw new UnsupportedOperationException();
+        List<Rank> ranks = list();
+        if (!ranks.removeIf(rank -> rank.id.equals(id))) return false;
+        write(ranks);
+        return true;
     }
 
     private void write(List<Rank> ranks) {

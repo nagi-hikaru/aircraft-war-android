@@ -1,6 +1,7 @@
 package edu.hitsz;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Bundle;
@@ -48,13 +49,42 @@ public class RankActivity extends Activity {
         emptyView = findViewById(R.id.rank_empty);
         list.setEmptyView(emptyView);
         dao = RankStore.get(this);
-        adapter = new RankAdapter(this);
+        adapter = new RankAdapter(this, this::confirmDelete);
         list.setAdapter(adapter);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        refreshRanks();
+    }
+
+    private void confirmDelete(Rank record) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rank_delete_title)
+                .setMessage(getString(R.string.rank_delete_message, record.name, record.score))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.rank_delete, (dialog, which) -> deleteRank(record.id))
+                .show();
+    }
+
+    private void deleteRank(String id) {
+        RankStore.execute(() -> {
+            try {
+                dao.delete(id);
+            } catch (RuntimeException error) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, R.string.rank_delete_failed, Toast.LENGTH_SHORT).show();
+                    }
+                });
+                return;
+            }
+            refreshRanks();
+        });
+    }
+
+    private void refreshRanks() {
         RankStore.execute(() -> {
             try {
                 List<Rank> records = dao.list();
