@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -65,6 +66,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             Insets bars = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            Insets gestures = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures());
+            game.setEdgeGestureInsets(Math.max(0, gestures.left - bars.left),
+                    Math.max(0, gestures.right - bars.right));
             return WindowInsets.CONSUMED;
         });
         audioButton = findViewById(R.id.button_game_audio);
@@ -88,12 +92,31 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     protected void onStart() {
         super.onStart();
         visible = true;
+        applyImmersiveMode();
         if (scoreSaved) {
             openRanking();
         } else if (finalScore != null) {
             showResult();
         } else {
             updatePlayback();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && visible) applyImmersiveMode();
+    }
+
+    private void applyImmersiveMode() {
+        WindowInsetsController controller = getWindow().getInsetsController();
+        if (controller == null) return;
+        if (finalScore != null) {
+            controller.show(WindowInsets.Type.systemBars());
+        } else {
+            controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsets.Type.systemBars());
         }
     }
 
@@ -112,8 +135,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     }
 
     private void updatePlayback() {
-        game.setPaused(!canPlayGame());
-        if (audioEnabled && canPlayGame()) {
+        boolean playing = canPlayGame();
+        game.setPaused(!playing);
+        game.updateEdgeGestureExclusion();
+        if (audioEnabled && playing) {
             music.resume();
         } else {
             music.pause();
@@ -171,6 +196,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             if (isFinishing() || isDestroyed() || finalScore != null) return;
             finalScore = score;
             finishedAt = System.currentTimeMillis();
+            applyImmersiveMode();
             updateControls();
             updatePlayback();
             showResult();

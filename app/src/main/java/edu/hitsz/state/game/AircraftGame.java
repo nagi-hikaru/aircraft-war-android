@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -26,11 +27,13 @@ import edu.hitsz.prop.SubjectProp;
 import edu.hitsz.utils.PropReader;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class AircraftGame extends BaseGame {
+    private static final int EDGE_EXCLUSION_HEIGHT_DP = 200;
     public interface GameEvents {
         void onBossChanged(boolean active);
         void onBulletHit();
@@ -55,6 +58,9 @@ public class AircraftGame extends BaseGame {
     private final RectF backgroundArea = new RectF();
 
     private final AtomicReference<PointF> touchTarget = new AtomicReference<>();
+    private int leftGestureInset;
+    private int rightGestureInset;
+    private float lastTouchHeightFraction = Float.NaN;
     private float backgroundWidth;
     private float backgroundHeight;
     private float scrollY;
@@ -104,14 +110,60 @@ public class AircraftGame extends BaseGame {
         return PropReader.getValue(mode, key);
     }
 
+    public void setEdgeGestureInsets(int left, int right) {
+        leftGestureInset = left;
+        rightGestureInset = right;
+        updateEdgeGestureExclusion();
+    }
+
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        updateEdgeGestureExclusion();
+    }
+
+    public void updateEdgeGestureExclusion() {
+        int width = getWidth();
+        int height = getHeight();
+        if (isPaused() || width <= 0 || height <= 0
+                || (leftGestureInset == 0 && rightGestureInset == 0)) {
+            setSystemGestureExclusionRects(Collections.emptyList());
+            return;
+        }
+
+        int bandHeight = Math.min(height, Math.round(
+                EDGE_EXCLUSION_HEIGHT_DP * getResources().getDisplayMetrics().density));
+        // Follow the player's drag. Leave the rest of both edges available to Android.
+        float centerY = Float.isNaN(lastTouchHeightFraction)
+                ? height - new Playfield(width, height).scale * hero.getHeight()
+                : lastTouchHeightFraction * height;
+        int top = Math.max(0, Math.min(height - bandHeight,
+                Math.round(centerY - bandHeight / 2f)));
+        int bottom = top + bandHeight;
+        List<Rect> edges = new ArrayList<>(2);
+        if (leftGestureInset > 0) {
+            edges.add(new Rect(0, top, Math.min(leftGestureInset, width), bottom));
+        }
+        if (rightGestureInset > 0) {
+            edges.add(new Rect(Math.max(0, width - rightGestureInset), top, width, bottom));
+        }
+        setSystemGestureExclusionRects(edges);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (isPaused()) return true;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
             touchTarget.set(new PointF(event.getX(), event.getY()));
+        } else if (action == MotionEvent.ACTION_UP) {
+            if (getHeight() > 0) {
+                // Keep the exclusion region stable until the active drag ends.
+                lastTouchHeightFraction = clamp(event.getY() / getHeight(), 0f, 1f);
+                updateEdgeGestureExclusion();
+            }
+            performClick();
         }
-        if (action == MotionEvent.ACTION_UP) performClick();
         return true;
     }
 
