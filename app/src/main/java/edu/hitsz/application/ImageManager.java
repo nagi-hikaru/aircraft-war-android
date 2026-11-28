@@ -16,9 +16,6 @@ import edu.hitsz.prop.*;
 public final class ImageManager {
     private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();
 
-    public static Bitmap EASY_BACKGROUND_IMAGE;
-    public static Bitmap MEDIUM_BACKGROUND_IMAGE;
-    public static Bitmap HELL_BACKGROUND_IMAGE;
     public static Bitmap HERO_IMAGE;
     public static Bitmap MOB_ENEMY_IMAGE;
     public static Bitmap Elite_ENEMY_IMAGE;
@@ -37,9 +34,6 @@ public final class ImageManager {
 
     public static synchronized void init(Resources res) {
         if (!IMAGES.isEmpty()) return;
-        EASY_BACKGROUND_IMAGE = decode(res, R.drawable.bg2);
-        MEDIUM_BACKGROUND_IMAGE = decode(res, R.drawable.bg3);
-        HELL_BACKGROUND_IMAGE = decode(res, R.drawable.bg5);
         HERO_IMAGE = decode(res, R.drawable.my_hero);
         MOB_ENEMY_IMAGE = decode(res, R.drawable.mob);
         Elite_ENEMY_IMAGE = decode(res, R.drawable.elite);
@@ -71,6 +65,17 @@ public final class ImageManager {
 
     public static Bitmap get(Object object) {
         return IMAGES.get(object.getClass());
+    }
+
+    public static Bitmap loadBackground(Resources res, String mode) {
+        switch (mode) {
+            case "medium":
+                return decode(res, R.drawable.game_background_medium);
+            case "hell":
+                return decode(res, R.drawable.game_background_hell);
+            default:
+                return decode(res, R.drawable.game_background_easy);
+        }
     }
 
     private static Bitmap decode(Resources res, int id) {

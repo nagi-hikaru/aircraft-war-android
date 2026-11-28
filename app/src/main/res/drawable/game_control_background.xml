@@ -1,11 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#4595D6FF">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#E5213B51" />
-            <stroke android:width="1dp" android:color="#8896B7CD" />
-            <corners android:radius="14dp" />
-        </shape>
-    </item>
-</ripple>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="136dp"
+    android:height="56dp"
+    android:viewportWidth="136"
+    android:viewportHeight="56">
+    <path
+        android:fillColor="#CC041B47"
+        android:pathData="M13,4H123L133,14V42L123,52H13L3,42V14Z"
+        android:strokeColor="#3813AFFF"
+        android:strokeWidth="3" />
+    <path
+        android:pathData="M13.5,5H122.5L132,14.5V41.5L122.5,51H13.5L4,41.5V14.5Z"
+        android:strokeWidth="1.7">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startY="5"
+                android:endY="51"
+                android:startColor="#1E5793"
+                android:centerColor="#092755"
+                android:endColor="#135C98" />
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startY="5"
+                android:endY="51"
+                android:startColor="#BAF7FF"
+                android:centerColor="#29A4FF"
+                android:endColor="#91F4FF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M14.5,8H121.5L129,15.5V40.5L121.5,48H14.5L7,40.5V15.5Z"
+        android:strokeColor="#562D9CFA"
+        android:strokeWidth="1" />
+</vector>

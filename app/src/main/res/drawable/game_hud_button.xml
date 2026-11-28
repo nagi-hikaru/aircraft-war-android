@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:color="#60BFF5FF">
+    <item>
+        <vector
+            android:width="48dp"
+            android:height="48dp"
+            android:viewportWidth="48"
+            android:viewportHeight="48">
+            <path
+                android:fillColor="#CC041B47"
+                android:pathData="M10,3H38L46,11V37L38,45H10L2,37V11Z"
+                android:strokeColor="#3813AFFF"
+                android:strokeWidth="3" />
+            <path
+                android:pathData="M10.5,4H37.5L45,11.5V36.5L37.5,44H10.5L3,36.5V11.5Z"
+                android:strokeWidth="1.7">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:startY="4"
+                        android:endY="44"
+                        android:startColor="#1E5793"
+                        android:centerColor="#092755"
+                        android:endColor="#135C98" />
+                </aapt:attr>
+                <aapt:attr name="android:strokeColor">
+                    <gradient
+                        android:startY="4"
+                        android:endY="44"
+                        android:startColor="#BAF7FF"
+                        android:centerColor="#29A4FF"
+                        android:endColor="#91F4FF" />
+                </aapt:attr>
+            </path>
+            <path
+                android:pathData="M11.5,7H36.5L42,12.5V35.5L36.5,41H11.5L6,35.5V12.5Z"
+                android:strokeColor="#562D9CFA"
+                android:strokeWidth="1" />
+        </vector>
+    </item>
+</ripple>

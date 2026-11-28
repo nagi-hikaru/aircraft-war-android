@@ -2,11 +2,14 @@ package edu.hitsz.state.game;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.PointF;
 import android.graphics.Rect;
-import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.Log;
 import android.view.MotionEvent;
 
@@ -44,6 +47,9 @@ public class AircraftGame extends BaseGame {
     private final String mode;
     private final GameEvents events;
     private final Bitmap background;
+    private final BitmapShader backgroundShader;
+    private final Paint backgroundPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Matrix backgroundTransform = new Matrix();
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
@@ -55,14 +61,14 @@ public class AircraftGame extends BaseGame {
     private final int bossSpawnScore;
     private final int maxEnemies, spawnCycle, shootCycle, enemyShootCycle;
     private final int eliteWeight, plusWeight, proWeight;
-    private final RectF backgroundArea = new RectF();
 
     private final AtomicReference<PointF> touchTarget = new AtomicReference<>();
     private int leftGestureInset;
     private int rightGestureInset;
     private float lastTouchHeightFraction = Float.NaN;
-    private float backgroundWidth;
-    private float backgroundHeight;
+    private float backgroundScale;
+    private float backgroundLeft;
+    private float backgroundPeriod;
     private float scrollY;
     private int spawnFrames, shootFrames, enemyShootFrames;
     private int collisionCooldown, score;
@@ -76,16 +82,10 @@ public class AircraftGame extends BaseGame {
         this.events = events;
         PropReader.init(context.getAssets());
         ImageManager.init(context.getResources());
-        switch (mode) {
-            case "medium":
-                background = ImageManager.MEDIUM_BACKGROUND_IMAGE;
-                break;
-            case "hell":
-                background = ImageManager.HELL_BACKGROUND_IMAGE;
-                break;
-            default:
-                background = ImageManager.EASY_BACKGROUND_IMAGE;
-        }
+        background = ImageManager.loadBackground(context.getResources(), mode);
+        // Reflect each vertical repeat so the adjoining image edges line up.
+        backgroundShader = new BitmapShader(background, Shader.TileMode.CLAMP, Shader.TileMode.MIRROR);
+        backgroundPaint.setShader(backgroundShader);
         SubjectProp.clearObservers();
         hero = HeroAircraft.getInstance();
         hero.reset();
@@ -175,11 +175,11 @@ public class AircraftGame extends BaseGame {
 
     @Override
     protected void onPlayfieldChanged(Playfield previous, Playfield current) {
-        float backgroundScale = Math.max(current.width / background.getWidth(),
+        backgroundScale = Math.max(current.width / background.getWidth(),
                 current.height / background.getHeight());
-        backgroundWidth = background.getWidth() * backgroundScale;
-        backgroundHeight = background.getHeight() * backgroundScale;
-        scrollY %= backgroundHeight;
+        backgroundLeft = (current.width - background.getWidth() * backgroundScale) / 2f;
+        backgroundPeriod = 2f * background.getHeight() * backgroundScale;
+        scrollY %= backgroundPeriod;
 
         if (previous == null) {
             moveHero(current.width / 2f, current.height - hero.getHeight(), current);
@@ -205,7 +205,7 @@ public class AircraftGame extends BaseGame {
     @Override
     protected void updateGame(Playfield frame) {
         if (gameOver) return;
-        scrollY = (scrollY + 1) % backgroundHeight;
+        scrollY = (scrollY + 1) % backgroundPeriod;
         if (collisionCooldown > 0) collisionCooldown--;
 
         PointF target = touchTarget.getAndSet(null);
@@ -330,12 +330,10 @@ public class AircraftGame extends BaseGame {
 
     @Override
     protected void drawGame(Canvas canvas, Playfield frame) {
-        float left = (frame.width - backgroundWidth) / 2f;
-        float right = left + backgroundWidth;
-        backgroundArea.set(left, scrollY - backgroundHeight, right, scrollY);
-        canvas.drawBitmap(background, null, backgroundArea, paint);
-        backgroundArea.set(left, scrollY, right, scrollY + backgroundHeight);
-        canvas.drawBitmap(background, null, backgroundArea, paint);
+        backgroundTransform.setScale(backgroundScale, backgroundScale);
+        backgroundTransform.postTranslate(backgroundLeft, scrollY);
+        backgroundShader.setLocalMatrix(backgroundTransform);
+        canvas.drawRect(0f, 0f, frame.width, frame.height, backgroundPaint);
 
         for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
         for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);
@@ -343,14 +341,40 @@ public class AircraftGame extends BaseGame {
         for (AbstractProp prop : props) drawObject(canvas, prop);
         if (!hero.notValid()) drawObject(canvas, hero);
 
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(26);
-        canvas.drawText("SCORE " + score + "   HP " + hero.getHp(), 12, 32, paint);
+        drawHud(canvas);
         if (gameOver) {
+            paint.setTextSize(26);
             String message = "GAME OVER";
             float x = (frame.width - paint.measureText(message)) / 2;
             canvas.drawText(message, x, frame.height / 2f, paint);
         }
+    }
+
+    private void drawHud(Canvas canvas) {
+        int hp = Math.max(0, hero.getHp());
+        float health = clamp(hp / (float) Math.max(1, hero.getMaxHp()), 0f, 1f);
+        float left = 12f;
+        float width = 168f;
+
+        paint.setColor(0xFF53B8EF);
+        canvas.drawRoundRect(left, 12f, left + width, 38f, 5f, 5f, paint);
+        paint.setColor(0xFF102748);
+        canvas.drawRoundRect(left + 2f, 14f, left + width - 2f, 36f, 3f, 3f, paint);
+        if (health > 0f) {
+            paint.setColor(health <= .25f ? 0xFFB9344B : 0xFF087A63);
+            canvas.drawRoundRect(left + 2f, 14f, left + 2f + (width - 4f) * health,
+                    36f, 3f, 3f, paint);
+        }
+
+        paint.setColor(Color.WHITE);
+        paint.setShadowLayer(2f, 0f, 1f, Color.BLACK);
+        paint.setTextSize(18f);
+        String healthLabel = "HP " + hp;
+        canvas.drawText(healthLabel, left + (width - paint.measureText(healthLabel)) / 2f,
+                31f, paint);
+        paint.setTextSize(24f);
+        canvas.drawText("SCORE " + score, left, 65f, paint);
+        paint.clearShadowLayer();
     }
 
     private void drawObject(Canvas canvas, AbstractFlyingObject object) {
