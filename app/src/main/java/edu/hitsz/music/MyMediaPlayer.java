@@ -10,13 +10,29 @@ import edu.hitsz.R;
 public final class MyMediaPlayer {
     private final MediaPlayer normalPlayer;
     private final MediaPlayer bossPlayer;
+    private final String normalTrackName;
     private boolean bossActive;
     private boolean resumed;
     private MediaPlayer playing;
 
-    public MyMediaPlayer(Context context) {
-        normalPlayer = createLoop(context, R.raw.bgm);
+    public MyMediaPlayer(Context context, String mode) {
+        int normalTrack = backgroundForMode(mode);
+        normalTrackName = context.getResources().getResourceEntryName(normalTrack);
+        normalPlayer = createLoop(context, normalTrack);
         bossPlayer = createLoop(context, R.raw.bgm_boss);
+    }
+
+    private static int backgroundForMode(String mode) {
+        switch (mode) {
+            case "easy":
+                return R.raw.bgm_easy;
+            case "medium":
+                return R.raw.bgm_medium;
+            case "hell":
+                return R.raw.bgm_hell;
+            default:
+                return R.raw.bgm;
+        }
     }
 
     public void setBossActive(boolean active) {
@@ -48,7 +64,7 @@ public final class MyMediaPlayer {
         if (selected != null) {
             selected.start();
             playing = selected;
-            Log.d("AircraftWar", bossActive ? "BGM: boss" : "BGM: normal");
+            Log.d("AircraftWar", "BGM: " + (bossActive ? "bgm_boss" : normalTrackName));
         }
     }
 

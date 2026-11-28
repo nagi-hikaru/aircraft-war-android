@@ -55,7 +55,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             mode = "easy";
         }
         audioEnabled = GameAudioSettings.isEnabled(this);
-        music = new MyMediaPlayer(this);
+        music = new MyMediaPlayer(this, mode);
         effects = new MySoundPool(this);
         game = new AircraftGame(this, mode, this);
         game.setPaused(true);
