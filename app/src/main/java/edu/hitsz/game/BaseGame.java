@@ -1,4 +1,4 @@
-package edu.hitsz.state.game;
+package edu.hitsz.game;
 
 import android.content.Context;
 import android.graphics.Bitmap;

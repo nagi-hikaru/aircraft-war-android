@@ -23,7 +23,7 @@ import edu.hitsz.music.MySoundPool;
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
-import edu.hitsz.state.game.AircraftGame;
+import edu.hitsz.game.AircraftGame;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
