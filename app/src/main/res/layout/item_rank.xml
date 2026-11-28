@@ -3,16 +3,32 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
-    android:orientation="horizontal"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp">
+    android:minHeight="33dp"
+    android:paddingHorizontal="8dp">
 
-    <TextView
-        android:id="@+id/row_position"
-        android:layout_width="56dp"
-        android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+    <FrameLayout
+        android:layout_width="62dp"
+        android:layout_height="match_parent"
+        android:minHeight="33dp">
+
+        <ImageView
+            android:id="@+id/row_medal"
+            android:layout_width="54dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/row_position"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:singleLine="true"
+            android:textColor="#F1F8FF"
+            android:textSize="18sp"
+            android:textStyle="bold|italic" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/row_name"
@@ -20,20 +36,22 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+        android:paddingStart="14dp"
+        android:paddingEnd="5dp"
+        android:singleLine="true"
+        android:textColor="#F1F8FF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/row_score"
-        android:layout_width="72dp"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-    <Button
-        android:id="@+id/row_delete"
-        android:layout_width="@dimen/rank_delete_width"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:text="@string/rank_delete" />
+        android:layout_width="90dp"
+        android:layout_height="match_parent"
+        android:autoSizeMaxTextSize="16sp"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="end|center_vertical"
+        android:maxLines="1"
+        android:textStyle="bold|italic" />
 </LinearLayout>

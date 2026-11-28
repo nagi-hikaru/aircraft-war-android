@@ -2,12 +2,13 @@
 <resources>
     <string name="rank_title">排行榜</string>
     <string name="rank_position">排名</string>
-    <string name="rank_name">姓名</string>
+    <string name="rank_name">玩家</string>
     <string name="rank_score">分数</string>
     <string name="rank_empty">暂无成绩</string>
+    <string name="rank_personal_title">我的排名</string>
+    <string name="rank_personal_empty">暂无个人成绩</string>
     <string name="rank_back">返回菜单</string>
     <string name="rank_delete">删除</string>
-    <string name="rank_delete_description">删除第 %1$d 名 %2$s 的成绩</string>
     <string name="rank_delete_title">删除成绩</string>
     <string name="rank_delete_message">确定删除 %1$s 的 %2$d 分成绩吗？</string>
     <string name="rank_delete_failed">删除失败，请重试</string>

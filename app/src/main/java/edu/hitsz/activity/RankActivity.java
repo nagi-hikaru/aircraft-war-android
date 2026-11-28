@@ -3,16 +3,17 @@ package edu.hitsz.activity;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.NumberFormat;
 import java.util.List;
 
 import edu.hitsz.R;
@@ -25,6 +26,10 @@ public class RankActivity extends Activity {
     private RankAdapter adapter;
     private RankDao dao;
     private TextView emptyView;
+    private TextView personalPosition;
+    private TextView personalName;
+    private TextView personalScore;
+    private final NumberFormat numberFormat = NumberFormat.getIntegerInstance();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,9 +44,8 @@ public class RankActivity extends Activity {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             WindowInsetsController controller = view.getWindowInsetsController();
             if (controller != null) {
-                int nightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
-                controller.setSystemBarsAppearance(nightMode == Configuration.UI_MODE_NIGHT_YES ? 0 : mask, mask);
+                controller.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
             }
             return WindowInsets.CONSUMED;
         });
@@ -50,10 +54,47 @@ public class RankActivity extends Activity {
 
         ListView list = findViewById(R.id.lv_rank);
         emptyView = findViewById(R.id.rank_empty);
+        personalPosition = findViewById(R.id.rank_personal_position);
+        personalName = findViewById(R.id.rank_personal_name);
+        personalScore = findViewById(R.id.rank_personal_score);
+        showPersonalRank(null, 0);
         list.setEmptyView(emptyView);
         dao = RankStore.get(this);
-        adapter = new RankAdapter(this, this::confirmDelete);
+        adapter = new RankAdapter(this);
         list.setAdapter(adapter);
+        list.setOnItemLongClickListener((parent, row, position, id) -> {
+            confirmDelete(adapter.getItem(position));
+            return true;
+        });
+
+        FrameLayout art = findViewById(R.id.rank_art_frame);
+        art.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            float x = (right - left) / 941f;
+            float y = (bottom - top) / 1672f;
+            if (x <= 0 || y <= 0) return;
+            // Coordinates match the open table and return button in rank_backdrop.png.
+            place(R.id.rank_header, x, y, 37, 350, 905, 406);
+            place(R.id.lv_rank, x, y, 39, 420, 903, 1195);
+            place(R.id.rank_empty, x, y, 39, 420, 903, 1195);
+            place(R.id.rank_personal, x, y, 38, 1209, 904, 1340);
+            place(R.id.button_rank_back, x, y, 22, 1548, 222, 1636);
+        });
+    }
+
+    private void place(int id, float scaleX, float scaleY, int left, int top, int right, int bottom) {
+        View view = findViewById(id);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        int x = Math.round(left * scaleX);
+        int y = Math.round(top * scaleY);
+        int width = Math.round(right * scaleX) - x;
+        int height = Math.round(bottom * scaleY) - y;
+        if (params.leftMargin == x && params.topMargin == y
+                && params.width == width && params.height == height) return;
+        params.leftMargin = x;
+        params.topMargin = y;
+        params.width = width;
+        params.height = height;
+        view.setLayoutParams(params);
     }
 
     @Override
@@ -95,6 +136,7 @@ public class RankActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     emptyView.setText(R.string.rank_empty);
                     adapter.replaceRows(records);
+                    refreshPersonalRank(records);
                 });
             } catch (RuntimeException error) {
                 runOnUiThread(() -> {
@@ -106,5 +148,29 @@ public class RankActivity extends Activity {
                 });
             }
         });
+    }
+
+    private void refreshPersonalRank(List<Rank> records) {
+        Rank latest = null;
+        for (Rank record : records) {
+            if (latest == null || record.createdAt > latest.createdAt) latest = record;
+        }
+        if (latest != null) {
+            // The database already returns records in descending score order.
+            for (int i = 0; i < records.size(); i++) {
+                Rank record = records.get(i);
+                if (latest.name.equals(record.name)) {
+                    showPersonalRank(record, i + 1);
+                    return;
+                }
+            }
+        }
+        showPersonalRank(null, 0);
+    }
+
+    private void showPersonalRank(Rank record, int position) {
+        personalPosition.setText(record == null ? "" : numberFormat.format(position));
+        personalName.setText(record == null ? getString(R.string.rank_personal_empty) : record.name);
+        personalScore.setText(record == null ? "" : numberFormat.format(record.score));
     }
 }
