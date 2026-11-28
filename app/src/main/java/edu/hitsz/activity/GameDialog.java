@@ -1,0 +1,65 @@
+package edu.hitsz.activity;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import edu.hitsz.R;
+
+final class GameDialog extends Dialog {
+    final Button secondary;
+    final Button primary;
+    private final TextView message;
+    private final EditText playerName;
+
+    GameDialog(Activity activity, int title, int secondaryLabel, int primaryLabel) {
+        super(activity);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setContentView(R.layout.dialog_game);
+        TextView heading = findViewById(R.id.dialog_title);
+        heading.setText(title);
+        heading.setAccessibilityHeading(true);
+        message = findViewById(R.id.dialog_message);
+        playerName = findViewById(R.id.dialog_player_name);
+        secondary = findViewById(R.id.dialog_secondary);
+        secondary.setText(secondaryLabel);
+        secondary.setOnClickListener(view -> dismiss());
+        primary = findViewById(R.id.dialog_primary);
+        primary.setText(primaryLabel);
+        setCanceledOnTouchOutside(false);
+    }
+
+    void setMessage(CharSequence text) {
+        message.setText(text);
+        message.setVisibility(View.VISIBLE);
+    }
+
+    EditText showPlayerNameInput() {
+        playerName.setVisibility(View.VISIBLE);
+        playerName.requestFocus();
+        return playerName;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Window window = getWindow();
+        if (window == null) return;
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int screenWidthDp = getContext().getResources().getConfiguration().screenWidthDp;
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setLayout(Math.round(Math.min(screenWidthDp - 32, 392) * density),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(.64f);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+    }
+}

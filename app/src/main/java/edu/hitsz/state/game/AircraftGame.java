@@ -13,6 +13,7 @@ import android.graphics.Shader;
 import android.util.Log;
 import android.view.MotionEvent;
 
+import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
 import edu.hitsz.application.ImageManager;
@@ -45,6 +46,9 @@ public class AircraftGame extends BaseGame {
     }
 
     private final String mode;
+    private final String healthLabel;
+    private final String scoreLabel;
+    private final String gameOverLabel;
     private final GameEvents events;
     private final Bitmap background;
     private final BitmapShader backgroundShader;
@@ -79,6 +83,9 @@ public class AircraftGame extends BaseGame {
     public AircraftGame(Context context, String mode, GameEvents events) {
         super(context);
         this.mode = mode;
+        healthLabel = context.getString(R.string.game_hud_health);
+        scoreLabel = context.getString(R.string.game_hud_score);
+        gameOverLabel = context.getString(R.string.game_over_title);
         this.events = events;
         PropReader.init(context.getAssets());
         ImageManager.init(context.getResources());
@@ -344,9 +351,8 @@ public class AircraftGame extends BaseGame {
         drawHud(canvas);
         if (gameOver) {
             paint.setTextSize(26);
-            String message = "GAME OVER";
-            float x = (frame.width - paint.measureText(message)) / 2;
-            canvas.drawText(message, x, frame.height / 2f, paint);
+            float x = (frame.width - paint.measureText(gameOverLabel)) / 2;
+            canvas.drawText(gameOverLabel, x, frame.height / 2f, paint);
         }
     }
 
@@ -369,11 +375,11 @@ public class AircraftGame extends BaseGame {
         paint.setColor(Color.WHITE);
         paint.setShadowLayer(2f, 0f, 1f, Color.BLACK);
         paint.setTextSize(18f);
-        String healthLabel = "HP " + hp;
-        canvas.drawText(healthLabel, left + (width - paint.measureText(healthLabel)) / 2f,
+        String healthText = healthLabel + " " + hp;
+        canvas.drawText(healthText, left + (width - paint.measureText(healthText)) / 2f,
                 31f, paint);
         paint.setTextSize(24f);
-        canvas.drawText("SCORE " + score, left, 65f, paint);
+        canvas.drawText(scoreLabel + " " + score, left, 65f, paint);
         paint.clearShadowLayer();
     }
 

@@ -1,7 +1,6 @@
 package edu.hitsz.activity;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
@@ -104,12 +103,14 @@ public class RankActivity extends Activity {
     }
 
     private void confirmDelete(Rank record) {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.rank_delete_title)
-                .setMessage(getString(R.string.rank_delete_message, record.name, record.score))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.rank_delete, (dialog, which) -> deleteRank(record.id))
-                .show();
+        GameDialog dialog = new GameDialog(this, R.string.rank_delete_title,
+                R.string.dialog_cancel, R.string.rank_delete);
+        dialog.setMessage(getString(R.string.rank_delete_message, record.name, record.score));
+        dialog.primary.setOnClickListener(view -> {
+            dialog.dismiss();
+            deleteRank(record.id);
+        });
+        dialog.show();
     }
 
     private void deleteRank(String id) {
