@@ -1,67 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/difficulty_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#122A40">
+    android:background="#061533">
 
-    <ImageView
+    <FrameLayout
+        android:id="@+id/difficulty_art_frame"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
-        android:src="@drawable/home_sky" />
+        android:layout_height="match_parent">
 
-    <ScrollView
-        android:id="@+id/difficulty_root"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
-
-        <LinearLayout
+        <ImageView
+            android:id="@+id/difficulty_art"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="20dp">
+            android:layout_height="match_parent"
+            android:contentDescription="@string/choose_difficulty"
+            android:scaleType="fitCenter"
+            android:src="@drawable/difficulty_backdrop" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp"
-                android:text="@string/choose_difficulty"
-                android:textColor="#F3FAFF"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+        <ImageButton
+            android:id="@+id/button_difficulty_settings"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/home_settings"
+            android:padding="0dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/button_easy"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:text="@string/difficulty_easy" />
+        <ImageButton
+            android:id="@+id/button_difficulty_audio"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/game_mute"
+            android:padding="0dp"
+            android:scaleType="fitXY" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/button_medium"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:text="@string/difficulty_medium" />
+        <Button
+            android:id="@+id/button_easy"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/difficulty_easy" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/button_hell"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:text="@string/difficulty_hell" />
+        <Button
+            android:id="@+id/button_medium"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/difficulty_medium" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/button_difficulty_back"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/return_to_menu" />
-        </LinearLayout>
-    </ScrollView>
+        <Button
+            android:id="@+id/button_hell"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/difficulty_hell" />
+
+        <Button
+            android:id="@+id/button_difficulty_back"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/return_to_menu" />
+    </FrameLayout>
 </FrameLayout>

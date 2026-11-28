@@ -2,59 +2,63 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#122A40">
+    android:background="#061533">
 
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
-        android:src="@drawable/home_sky" />
-
-    <ScrollView
+    <FrameLayout
         android:id="@+id/menu_root"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:layout_height="match_parent">
 
-        <LinearLayout
+        <FrameLayout
+            android:id="@+id/home_art_frame"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="20dp">
+            android:layout_height="match_parent">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp"
-                android:text="@string/home_title"
-                android:textColor="#F3FAFF"
-                android:textSize="34sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/home_art"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/home_title"
+                android:scaleType="fitCenter"
+                android:src="@drawable/home_arcade" />
 
-            <com.google.android.material.button.MaterialButton
+            <ImageButton
+                android:id="@+id/button_home_settings"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@null"
+                android:contentDescription="@string/home_settings"
+                android:enabled="false" />
+
+            <ImageButton
+                android:id="@+id/button_home_audio"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@null"
+                android:contentDescription="@string/game_mute"
+                android:foreground="@drawable/home_audio_touch"
+                android:padding="0dp"
+                android:scaleType="fitXY" />
+
+            <Button
                 android:id="@+id/button_start"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:text="@string/home_start" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@null"
+                android:contentDescription="@string/home_start"
+                android:foreground="@drawable/home_start_touch"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
 
-            <com.google.android.material.button.MaterialButton
+            <Button
                 android:id="@+id/button_rank"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/rank_title" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/button_quit"
-                style="@style/Widget.AircraftWar2026.HomeButton"
-                android:layout_width="184dp"
-                android:layout_height="wrap_content"
-                android:text="@string/home_quit" />
-        </LinearLayout>
-    </ScrollView>
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@null"
+                android:contentDescription="@string/rank_title"
+                android:foreground="@drawable/home_rank_touch"
+                android:minHeight="0dp"
+                android:minWidth="0dp" />
+        </FrameLayout>
+    </FrameLayout>
 </FrameLayout>

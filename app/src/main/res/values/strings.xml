@@ -2,7 +2,7 @@
     <string name="app_name">AircraftWar2026</string>
     <string name="home_title">飞机大战</string>
     <string name="home_start">开始游戏</string>
-    <string name="home_quit">退出游戏</string>
+    <string name="home_settings">设置</string>
     <string name="choose_difficulty">选择难度</string>
     <string name="difficulty_easy">简单</string>
     <string name="difficulty_medium">普通</string>

@@ -17,6 +17,7 @@ import android.widget.ImageButton;
 import java.util.UUID;
 
 import edu.hitsz.R;
+import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.music.MyMediaPlayer;
 import edu.hitsz.music.MySoundPool;
 import edu.hitsz.rank.Rank;
@@ -34,7 +35,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private ImageButton pauseButton;
     private View pauseMessage;
     private boolean visible;
-    private boolean audioEnabled = true;
+    private boolean audioEnabled;
     private boolean paused;
     private Integer finalScore;
     private GameDialog resultDialog;
@@ -53,6 +54,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         if (!"medium".equals(mode) && !"hell".equals(mode)) {
             mode = "easy";
         }
+        audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this);
         effects = new MySoundPool(this);
         game = new AircraftGame(this, mode, this);
@@ -74,6 +76,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         pauseMessage = findViewById(R.id.game_paused_message);
         audioButton.setOnClickListener(view -> {
             audioEnabled = !audioEnabled;
+            GameAudioSettings.setEnabled(this, audioEnabled);
             updateControls();
             updatePlayback();
         });
