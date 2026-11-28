@@ -17,6 +17,30 @@
             android:scaleType="fitXY"
             android:src="@drawable/rank_backdrop" />
 
+        <RadioGroup
+            android:id="@+id/rank_difficulty_tabs"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/rank_header_panel"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <RadioButton
+                android:id="@+id/rank_tab_easy"
+                style="@style/Widget.AircraftWar2026.RankDifficultyTab"
+                android:text="@string/difficulty_easy" />
+
+            <RadioButton
+                android:id="@+id/rank_tab_medium"
+                style="@style/Widget.AircraftWar2026.RankDifficultyTab"
+                android:text="@string/difficulty_medium" />
+
+            <RadioButton
+                android:id="@+id/rank_tab_hell"
+                style="@style/Widget.AircraftWar2026.RankDifficultyTab"
+                android:text="@string/difficulty_hell" />
+        </RadioGroup>
+
         <LinearLayout
             android:id="@+id/rank_header"
             android:layout_width="0dp"

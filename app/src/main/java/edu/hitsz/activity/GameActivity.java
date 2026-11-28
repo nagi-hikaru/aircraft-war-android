@@ -24,6 +24,7 @@ import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.game.AircraftGame;
+import edu.hitsz.game.Difficulty;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -38,6 +39,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private boolean audioEnabled;
     private boolean paused;
     private Integer finalScore;
+    private Difficulty difficulty;
     private GameDialog resultDialog;
     private GameDialog saveDialog;
     private long finishedAt;
@@ -50,10 +52,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         setContentView(R.layout.activity_game);
         View root = findViewById(R.id.game_root);
         FrameLayout gameContainer = findViewById(R.id.game_surface_container);
-        String mode = getIntent().getStringExtra("difficulty");
-        if (!"medium".equals(mode) && !"hell".equals(mode)) {
-            mode = "easy";
-        }
+        difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
+        String mode = difficulty.key;
         audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this, mode);
         effects = new MySoundPool(this);
@@ -234,7 +234,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             nameInput.setError(getString(R.string.rank_name_required));
             return;
         }
-        Rank record = new Rank(rankId, name, finalScore, finishedAt);
+        Rank record = new Rank(rankId, name, finalScore, finishedAt, difficulty);
         RankDao dao = RankStore.get(this);
         Button save = dialog.primary;
         Button cancel = dialog.secondary;
@@ -265,7 +265,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     }
 
     private void openRanking() {
-        startActivity(new Intent(this, RankActivity.class));
+        startActivity(new Intent(this, RankActivity.class).putExtra(Difficulty.EXTRA, difficulty.key));
         finish();
     }
 }

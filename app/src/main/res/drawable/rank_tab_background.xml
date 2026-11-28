@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/game_dialog_action" />
+    <item>
+        <ripple android:color="#45BFF5FF">
+            <item android:id="@android:id/mask" android:drawable="@android:color/white" />
+        </ripple>
+    </item>
+</selector>

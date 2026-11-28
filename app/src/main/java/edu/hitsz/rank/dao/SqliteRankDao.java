@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase;
 import java.util.ArrayList;
 import java.util.List;
 
+import edu.hitsz.game.Difficulty;
 import edu.hitsz.rank.Rank;
 
 final class SqliteRankDao implements RankDao {
@@ -20,13 +21,14 @@ final class SqliteRankDao implements RankDao {
     }
 
     @Override
-    public List<Rank> list() {
+    public List<Rank> list(Difficulty difficulty) {
         List<Rank> ranks = new ArrayList<>();
         try (Cursor cursor = helper.getReadableDatabase().query(
-                RankDbHelper.TABLE, COLUMNS, null, null, null, null, ORDER)) {
+                RankDbHelper.TABLE, COLUMNS, "difficulty = ?", new String[]{difficulty.key},
+                null, null, ORDER)) {
             while (cursor.moveToNext()) {
                 ranks.add(new Rank(cursor.getString(0), cursor.getString(1),
-                        cursor.getInt(2), cursor.getLong(3)));
+                        cursor.getInt(2), cursor.getLong(3), difficulty));
             }
         }
         return ranks;

@@ -9,9 +9,10 @@ import edu.hitsz.rank.Rank;
 
 final class RankDbHelper extends SQLiteOpenHelper {
     static final String TABLE = "rank";
+    private static final int VERSION = 2;
 
     RankDbHelper(Context context) {
-        super(context.getApplicationContext(), "rank.db", null, 1);
+        super(context.getApplicationContext(), "rank.db", null, VERSION);
     }
 
     @Override
@@ -20,11 +21,20 @@ final class RankDbHelper extends SQLiteOpenHelper {
                 + "id TEXT PRIMARY KEY NOT NULL, "
                 + "name TEXT NOT NULL, "
                 + "score INTEGER NOT NULL, "
-                + "created_at INTEGER NOT NULL)");
+                + "created_at INTEGER NOT NULL, "
+                + "difficulty TEXT NOT NULL CHECK(difficulty IN ('easy', 'medium', 'hell')))");
+        db.execSQL("CREATE INDEX rank_difficulty_order ON " + TABLE
+                + " (difficulty, score DESC, created_at ASC, id ASC)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 1 && newVersion == 2) {
+            // Development scores from version 1 did not record a difficulty.
+            db.execSQL("DROP TABLE " + TABLE);
+            onCreate(db);
+            return;
+        }
         throw new IllegalStateException(
                 "Missing rank database migration from " + oldVersion + " to " + newVersion);
     }
@@ -35,6 +45,7 @@ final class RankDbHelper extends SQLiteOpenHelper {
         values.put("name", rank.name);
         values.put("score", rank.score);
         values.put("created_at", rank.createdAt);
+        values.put("difficulty", rank.difficulty.key);
         return values;
     }
 }

@@ -26,6 +26,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 
 import edu.hitsz.R;
+import edu.hitsz.game.Difficulty;
 import edu.hitsz.music.GameAudioSettings;
 
 public class DifficultyActivity extends Activity {
@@ -103,9 +104,9 @@ public class DifficultyActivity extends Activity {
             placeButton(R.id.button_difficulty_back, x, y, scaleX, scaleY, 20, 1555, 203, 1645);
         });
 
-        findViewById(R.id.button_easy).setOnClickListener(view -> startGame("easy"));
-        findViewById(R.id.button_medium).setOnClickListener(view -> startGame("medium"));
-        findViewById(R.id.button_hell).setOnClickListener(view -> startGame("hell"));
+        findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
+        findViewById(R.id.button_medium).setOnClickListener(view -> startGame(Difficulty.MEDIUM));
+        findViewById(R.id.button_hell).setOnClickListener(view -> startGame(Difficulty.HELL));
         findViewById(R.id.button_difficulty_back).setOnClickListener(view -> finish());
     }
 
@@ -164,9 +165,9 @@ public class DifficultyActivity extends Activity {
         button.setLayoutParams(params);
     }
 
-    private void startGame(String mode) {
+    private void startGame(Difficulty difficulty) {
         Intent intent = new Intent(this, GameActivity.class);
-        intent.putExtra("difficulty", mode);
+        intent.putExtra(Difficulty.EXTRA, difficulty.key);
         startActivity(intent);
     }
 }

@@ -5,6 +5,7 @@
     <string name="rank_name">玩家</string>
     <string name="rank_score">分数</string>
     <string name="rank_empty">暂无成绩</string>
+    <string name="rank_loading">正在加载成绩…</string>
     <string name="rank_personal_title">我的排名</string>
     <string name="rank_personal_empty">暂无个人成绩</string>
     <string name="rank_back">返回菜单</string>
