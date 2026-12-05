@@ -14,7 +14,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.NumberFormat;
-import java.util.Collections;
 import java.util.List;
 
 import edu.hitsz.R;
@@ -27,11 +26,14 @@ import edu.hitsz.rank.dao.RankStore;
 public class RankActivity extends Activity {
     private RankAdapter adapter;
     private RankDao dao;
+    private ListView list;
+    private RadioGroup tabs;
     private TextView emptyView;
     private TextView personalPosition;
     private TextView personalName;
     private TextView personalScore;
     private Difficulty selectedDifficulty;
+    private Difficulty displayedDifficulty;
     private int rankRequest;
     private final NumberFormat numberFormat = NumberFormat.getIntegerInstance();
 
@@ -56,18 +58,18 @@ public class RankActivity extends Activity {
         findViewById(R.id.button_rank_back).setOnClickListener(view ->
                 navigateUpTo(new Intent(this, MainActivity.class)));
 
-        ListView list = findViewById(R.id.lv_rank);
+        list = findViewById(R.id.lv_rank);
         emptyView = findViewById(R.id.rank_empty);
         personalPosition = findViewById(R.id.rank_personal_position);
         personalName = findViewById(R.id.rank_personal_name);
         personalScore = findViewById(R.id.rank_personal_score);
-        showPersonalRank(null, 0);
-        list.setEmptyView(emptyView);
         dao = RankStore.get(this);
         adapter = new RankAdapter(this);
         list.setAdapter(adapter);
         list.setOnItemLongClickListener((parent, row, position, id) -> {
-            confirmDelete(adapter.getItem(position));
+            if (displayedDifficulty == selectedDifficulty) {
+                confirmDelete(adapter.getItem(position));
+            }
             return true;
         });
 
@@ -75,31 +77,21 @@ public class RankActivity extends Activity {
                 ? getIntent().getStringExtra(Difficulty.EXTRA)
                 : savedInstanceState.getString(Difficulty.EXTRA);
         selectedDifficulty = Difficulty.fromKey(initialDifficulty);
-        RadioGroup tabs = findViewById(R.id.rank_difficulty_tabs);
-        switch (selectedDifficulty) {
-            case MEDIUM:
-                tabs.check(R.id.rank_tab_medium);
-                break;
-            case HELL:
-                tabs.check(R.id.rank_tab_hell);
-                break;
-            default:
-                tabs.check(R.id.rank_tab_easy);
-        }
+        tabs = findViewById(R.id.rank_difficulty_tabs);
+        checkDifficultyTab(selectedDifficulty);
         tabs.setOnCheckedChangeListener((group, checkedId) -> {
+            Difficulty difficulty;
             if (checkedId == R.id.rank_tab_easy) {
-                selectedDifficulty = Difficulty.EASY;
+                difficulty = Difficulty.EASY;
             } else if (checkedId == R.id.rank_tab_medium) {
-                selectedDifficulty = Difficulty.MEDIUM;
+                difficulty = Difficulty.MEDIUM;
             } else if (checkedId == R.id.rank_tab_hell) {
-                selectedDifficulty = Difficulty.HELL;
+                difficulty = Difficulty.HELL;
             } else {
                 return;
             }
-            emptyView.setText(R.string.rank_loading);
-            adapter.replaceRows(Collections.emptyList());
-            showPersonalRank(null, 0);
-            list.setSelection(0);
+            if (difficulty == selectedDifficulty) return;
+            selectedDifficulty = difficulty;
             refreshRanks();
         });
 
@@ -116,6 +108,19 @@ public class RankActivity extends Activity {
             place(R.id.rank_personal, x, y, 38, 1209, 904, 1340);
             place(R.id.button_rank_back, x, y, 22, 1548, 222, 1636);
         });
+    }
+
+    private void checkDifficultyTab(Difficulty difficulty) {
+        switch (difficulty) {
+            case MEDIUM:
+                tabs.check(R.id.rank_tab_medium);
+                break;
+            case HELL:
+                tabs.check(R.id.rank_tab_hell);
+                break;
+            default:
+                tabs.check(R.id.rank_tab_easy);
+        }
     }
 
     private void place(int id, float scaleX, float scaleY, int left, int top, int right, int bottom) {
@@ -184,14 +189,21 @@ public class RankActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || request != rankRequest) return;
                     emptyView.setText(R.string.rank_empty);
+                    emptyView.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
                     adapter.replaceRows(records);
                     refreshPersonalRank(records);
+                    if (displayedDifficulty != requestedDifficulty) list.setSelection(0);
+                    displayedDifficulty = requestedDifficulty;
                 });
             } catch (RuntimeException error) {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || request != rankRequest) return;
-                    emptyView.setText(R.string.rank_read_failed);
-                    if (adapter.getCount() > 0) {
+                    if (displayedDifficulty == null) {
+                        emptyView.setText(R.string.rank_read_failed);
+                        emptyView.setVisibility(View.VISIBLE);
+                    } else {
+                        selectedDifficulty = displayedDifficulty;
+                        checkDifficultyTab(displayedDifficulty);
                         Toast.makeText(this, R.string.rank_read_failed, Toast.LENGTH_SHORT).show();
                     }
                 });
