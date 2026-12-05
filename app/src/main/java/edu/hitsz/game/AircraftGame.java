@@ -161,9 +161,11 @@ public class AircraftGame extends BaseGame {
     public boolean onTouchEvent(MotionEvent event) {
         if (isPaused()) return true;
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
+                || action == MotionEvent.ACTION_UP) {
             touchTarget.set(new PointF(event.getX(), event.getY()));
-        } else if (action == MotionEvent.ACTION_UP) {
+        }
+        if (action == MotionEvent.ACTION_UP) {
             if (getHeight() > 0) {
                 // Keep the exclusion region stable until the active drag ends.
                 lastTouchHeightFraction = clamp(event.getY() / getHeight(), 0f, 1f);
@@ -257,10 +259,17 @@ public class AircraftGame extends BaseGame {
     }
 
     private void moveHero(float x, float y, Playfield frame) {
+        hero.setLocation(clampHeroX(x, frame), clampHeroY(y, frame));
+    }
+
+    private float clampHeroX(float x, Playfield frame) {
         float halfW = hero.getWidth() / 2f;
+        return clamp(x, halfW, frame.width - halfW);
+    }
+
+    private float clampHeroY(float y, Playfield frame) {
         float halfH = hero.getHeight() / 2f;
-        hero.setLocation(clamp(x, halfW, frame.width - halfW),
-                clamp(y, halfH, frame.height - halfH));
+        return clamp(y, halfH, frame.height - halfH);
     }
 
     private static float clamp(float value, float min, float max) {
@@ -346,7 +355,7 @@ public class AircraftGame extends BaseGame {
         for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);
         for (AbstractEnemy enemy : enemies) drawObject(canvas, enemy);
         for (AbstractProp prop : props) drawObject(canvas, prop);
-        if (!hero.notValid()) drawObject(canvas, hero);
+        if (!hero.notValid()) drawHero(canvas, frame);
 
         drawHud(canvas);
         if (gameOver) {
@@ -386,5 +395,17 @@ public class AircraftGame extends BaseGame {
     private void drawObject(Canvas canvas, AbstractFlyingObject object) {
         drawSprite(canvas, object.getImage(), object.getLocationX(),
                 object.getLocationY());
+    }
+
+    private void drawHero(Canvas canvas, Playfield frame) {
+        // Show input that arrived after the logic step without moving collision state.
+        PointF target = isPaused() || gameOver ? null : touchTarget.get();
+        if (target == null) {
+            drawObject(canvas, hero);
+            return;
+        }
+        drawSprite(canvas, hero.getImage(),
+                clampHeroX(target.x / frame.scale, frame),
+                clampHeroY(target.y / frame.scale, frame));
     }
 }
