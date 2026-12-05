@@ -5,6 +5,7 @@ import android.media.MediaPlayer;
 import android.util.Log;
 
 import edu.hitsz.R;
+import edu.hitsz.game.Difficulty;
 
 /** Controls the two looping tracks for one game. Call on the main thread. */
 public final class MyMediaPlayer {
@@ -15,23 +16,21 @@ public final class MyMediaPlayer {
     private boolean resumed;
     private MediaPlayer playing;
 
-    public MyMediaPlayer(Context context, String mode) {
-        int normalTrack = backgroundForMode(mode);
+    public MyMediaPlayer(Context context, Difficulty difficulty) {
+        int normalTrack = backgroundForDifficulty(difficulty);
         normalTrackName = context.getResources().getResourceEntryName(normalTrack);
         normalPlayer = createLoop(context, normalTrack);
         bossPlayer = createLoop(context, R.raw.bgm_boss);
     }
 
-    private static int backgroundForMode(String mode) {
-        switch (mode) {
-            case "easy":
-                return R.raw.bgm_easy;
-            case "medium":
+    private static int backgroundForDifficulty(Difficulty difficulty) {
+        switch (difficulty) {
+            case MEDIUM:
                 return R.raw.bgm_medium;
-            case "hell":
+            case HELL:
                 return R.raw.bgm_hell;
             default:
-                return R.raw.bgm;
+                return R.raw.bgm_easy;
         }
     }
 

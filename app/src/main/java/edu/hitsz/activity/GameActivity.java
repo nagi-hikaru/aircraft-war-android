@@ -55,7 +55,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
         String mode = difficulty.key;
         audioEnabled = GameAudioSettings.isEnabled(this);
-        music = new MyMediaPlayer(this, mode);
+        music = new MyMediaPlayer(this, difficulty);
         effects = new MySoundPool(this);
         game = new AircraftGame(this, mode, this);
         game.setPaused(true);

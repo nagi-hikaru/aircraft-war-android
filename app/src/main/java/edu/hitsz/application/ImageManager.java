@@ -70,11 +70,11 @@ public final class ImageManager {
     public static Bitmap loadBackground(Resources res, String mode) {
         switch (mode) {
             case "medium":
-                return decode(res, R.drawable.game_background_medium);
+                return decode(res, R.drawable.game_background_orbital_night);
             case "hell":
-                return decode(res, R.drawable.game_background_hell);
+                return decode(res, R.drawable.game_background_solar_storm);
             default:
-                return decode(res, R.drawable.game_background_easy);
+                return decode(res, R.drawable.game_background_cloudfront);
         }
     }
 
