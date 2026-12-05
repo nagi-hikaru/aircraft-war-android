@@ -38,6 +38,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public class AircraftGame extends BaseGame {
     private static final int EDGE_EXCLUSION_HEIGHT_DP = 200;
+    // Each update is 40 ms. Blink in six phases of three updates each.
+    private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
+    private static final int HERO_HIT_INVULNERABILITY_FRAMES = 6 * HERO_HIT_BLINK_PHASE_FRAMES;
+    private static final int HERO_HIT_DIM_ALPHA = 90;
+
     public interface GameEvents {
         void onBossChanged(boolean active);
         void onBulletHit();
@@ -75,7 +80,7 @@ public class AircraftGame extends BaseGame {
     private float backgroundPeriod;
     private float scrollY;
     private int spawnFrames, shootFrames, enemyShootFrames;
-    private int collisionCooldown, score;
+    private int heroInvulnerabilityFrames, score;
     private boolean gameOver;
     private AbstractEnemy activeBoss;
     private int scoreAtLastBoss;
@@ -215,7 +220,7 @@ public class AircraftGame extends BaseGame {
     protected void updateGame(Playfield frame) {
         if (gameOver) return;
         scrollY = (scrollY + 1) % backgroundPeriod;
-        if (collisionCooldown > 0) collisionCooldown--;
+        if (heroInvulnerabilityFrames > 0) heroInvulnerabilityFrames--;
 
         PointF target = touchTarget.getAndSet(null);
         if (target != null) {
@@ -318,7 +323,7 @@ public class AircraftGame extends BaseGame {
 
         for (BaseBullet bullet : enemyBullets) {
             if (!bullet.notValid() && hero.crash(bullet)) {
-                if (collisionCooldown == 0) hero.decreaseHp(bullet.getPower());
+                damageHero(bullet.getPower());
                 bullet.vanish();
                 events.onBulletHit();
             }
@@ -326,11 +331,17 @@ public class AircraftGame extends BaseGame {
         for (AbstractEnemy enemy : enemies) {
             if (!enemy.notValid() && hero.crash(enemy)) {
                 enemy.vanish();
-                if (collisionCooldown == 0) {
-                    hero.decreaseHp(50);
-                    collisionCooldown = 3;
-                }
+                damageHero(50);
             }
+        }
+    }
+
+    private void damageHero(int damage) {
+        if (heroInvulnerabilityFrames > 0 || hero.notValid()) return;
+        int previousHp = hero.getHp();
+        hero.decreaseHp(damage);
+        if (!hero.notValid() && hero.getHp() < previousHp) {
+            heroInvulnerabilityFrames = HERO_HIT_INVULNERABILITY_FRAMES;
         }
     }
 
@@ -400,12 +411,14 @@ public class AircraftGame extends BaseGame {
     private void drawHero(Canvas canvas, Playfield frame) {
         // Show input that arrived after the logic step without moving collision state.
         PointF target = isPaused() || gameOver ? null : touchTarget.get();
-        if (target == null) {
-            drawObject(canvas, hero);
-            return;
+        float x = target == null ? hero.getLocationX() : clampHeroX(target.x / frame.scale, frame);
+        float y = target == null ? hero.getLocationY() : clampHeroY(target.y / frame.scale, frame);
+        int previousAlpha = paint.getAlpha();
+        int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - heroInvulnerabilityFrames;
+        if (heroInvulnerabilityFrames > 0 && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
+            paint.setAlpha(HERO_HIT_DIM_ALPHA);
         }
-        drawSprite(canvas, hero.getImage(),
-                clampHeroX(target.x / frame.scale, frame),
-                clampHeroY(target.y / frame.scale, frame));
+        drawSprite(canvas, hero.getImage(), x, y);
+        paint.setAlpha(previousAlpha);
     }
 }
