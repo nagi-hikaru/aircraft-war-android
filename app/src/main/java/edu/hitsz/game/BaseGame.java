@@ -10,8 +10,7 @@ import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
-import edu.hitsz.application.ImageManager;
-import edu.hitsz.application.Main;
+import edu.hitsz.Image.ImageManager;
 
 public abstract class BaseGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
@@ -23,12 +22,12 @@ public abstract class BaseGame extends SurfaceView
         final float scale;
 
         Playfield(int pixelWidth, int pixelHeight) {
-            float widthScale = pixelWidth / (float) Main.WINDOW_WIDTH;
-            float heightScale = pixelHeight / (float) Main.WINDOW_HEIGHT;
+            float widthScale = pixelWidth / (float) ImageManager.WINDOW_WIDTH;
+            float heightScale = pixelHeight / (float) ImageManager.WINDOW_HEIGHT;
             // Keep the original minimum playfield and extend whichever axis has room.
             scale = Math.min(widthScale, heightScale);
-            width = widthScale <= heightScale ? Main.WINDOW_WIDTH : pixelWidth / scale;
-            height = heightScale <= widthScale ? Main.WINDOW_HEIGHT : pixelHeight / scale;
+            width = widthScale <= heightScale ? ImageManager.WINDOW_WIDTH : pixelWidth / scale;
+            height = heightScale <= widthScale ? ImageManager.WINDOW_HEIGHT : pixelHeight / scale;
         }
     }
 

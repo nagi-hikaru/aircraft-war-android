@@ -16,7 +16,7 @@ import android.view.MotionEvent;
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
-import edu.hitsz.application.ImageManager;
+import edu.hitsz.Image.ImageManager;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.factory.BossFactory;

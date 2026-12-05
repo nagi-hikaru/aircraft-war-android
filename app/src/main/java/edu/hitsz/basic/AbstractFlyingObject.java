@@ -1,7 +1,7 @@
 package edu.hitsz.basic;
 
 import edu.hitsz.aircraft.instance.AbstractAircraft;
-import edu.hitsz.application.ImageManager;
+import edu.hitsz.Image.ImageManager;
 
 import android.graphics.Bitmap;
 import java.util.Timer;

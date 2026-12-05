@@ -2,7 +2,7 @@ package edu.hitsz.factory;
 
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.BossEnemy;
-import edu.hitsz.application.ImageManager;
+import edu.hitsz.Image.ImageManager;
 import edu.hitsz.utils.PropReader;
 
 //DONE:  boss 敌机工厂

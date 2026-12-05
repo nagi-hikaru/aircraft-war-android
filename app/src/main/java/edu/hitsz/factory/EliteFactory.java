@@ -2,7 +2,7 @@ package edu.hitsz.factory;
 
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.EliteEnemy;
-import edu.hitsz.application.ImageManager;
+import edu.hitsz.Image.ImageManager;
 import edu.hitsz.prop.SubjectProp;
 import edu.hitsz.utils.PropReader;
 

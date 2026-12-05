@@ -1,7 +1,6 @@
 package edu.hitsz.aircraft.instance;
 
-import edu.hitsz.application.ImageManager;
-import edu.hitsz.application.Main;
+import edu.hitsz.Image.ImageManager;
 import edu.hitsz.aircraft.shootmode.ShootMode;
 import edu.hitsz.aircraft.shootmode.StraightShoot;
 import edu.hitsz.utils.PropReader;
@@ -51,8 +50,8 @@ public class HeroAircraft extends AbstractAircraft {
             synchronized (HeroAircraft.class) {
                 if (heroAircraft == null) {
                     heroAircraft = new HeroAircraft(
-                            Main.WINDOW_WIDTH / 2,
-                            Main.WINDOW_HEIGHT - ImageManager.HERO_IMAGE.getHeight() ,
+                            ImageManager.WINDOW_WIDTH / 2,
+                            ImageManager.WINDOW_HEIGHT - ImageManager.HERO_IMAGE.getHeight(),
                             0, 0);
                 }
             }
@@ -156,8 +155,8 @@ public class HeroAircraft extends AbstractAircraft {
         this.originalShootMode = this.shootMode;
         this.invincible = false;
         this.invincibleTimer = null;
-        this.locationX = Main.WINDOW_WIDTH / 2;
-        this.locationY = Main.WINDOW_HEIGHT - ImageManager.HERO_IMAGE.getHeight();
+        this.locationX = ImageManager.WINDOW_WIDTH / 2;
+        this.locationY = ImageManager.WINDOW_HEIGHT - ImageManager.HERO_IMAGE.getHeight();
         
         if (shootModeTimer != null) {
             shootModeTimer.cancel();
