@@ -27,6 +27,7 @@ import edu.hitsz.factory.EnemyFactory;
 import edu.hitsz.factory.MobFactory;
 import edu.hitsz.prop.AbstractProp;
 import edu.hitsz.prop.BombProp;
+import edu.hitsz.prop.FreezeProp;
 import edu.hitsz.prop.SubjectProp;
 import edu.hitsz.utils.PropReader;
 
@@ -59,6 +60,7 @@ public class AircraftGame extends BaseGame {
     private final BitmapShader backgroundShader;
     private final Paint backgroundPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Matrix backgroundTransform = new Matrix();
+    private final FreezeOverlay freezeOverlay;
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
@@ -98,6 +100,7 @@ public class AircraftGame extends BaseGame {
         // Reflect each vertical repeat so the adjoining image edges line up.
         backgroundShader = new BitmapShader(background, Shader.TileMode.CLAMP, Shader.TileMode.MIRROR);
         backgroundPaint.setShader(backgroundShader);
+        freezeOverlay = new FreezeOverlay(ImageManager.FREEZE_OVERLAY_IMAGE);
         SubjectProp.clearObservers();
         hero = HeroAircraft.getInstance();
         hero.reset();
@@ -349,6 +352,7 @@ public class AircraftGame extends BaseGame {
         for (AbstractProp prop : props) {
             if (!prop.notValid() && hero.crash(prop)) {
                 prop.activate();
+                if (prop instanceof FreezeProp) freezeOverlay.activate();
                 prop.vanish();
                 events.onSupplyCollected(prop instanceof BombProp);
             }
@@ -361,6 +365,7 @@ public class AircraftGame extends BaseGame {
         backgroundTransform.postTranslate(backgroundLeft, scrollY);
         backgroundShader.setLocalMatrix(backgroundTransform);
         canvas.drawRect(0f, 0f, frame.width, frame.height, backgroundPaint);
+        freezeOverlay.draw(canvas, frame.width, frame.height);
 
         for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
         for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);

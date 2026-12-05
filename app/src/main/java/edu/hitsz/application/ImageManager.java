@@ -31,6 +31,7 @@ public final class ImageManager {
     public static Bitmap PROP_FREEZE_IMAGE;
     public static Bitmap PROP_BULLET_IMAGE;
     public static Bitmap PROP_BULLET_PLUS_IMAGE;
+    public static Bitmap FREEZE_OVERLAY_IMAGE;
 
     private ImageManager() {}
 
@@ -49,6 +50,7 @@ public final class ImageManager {
         PROP_FREEZE_IMAGE = decodeSprite(res, R.drawable.pickup_freeze, PROP_SPRITE_SCALE);
         PROP_BULLET_IMAGE = decodeSprite(res, R.drawable.pickup_firepower, PROP_SPRITE_SCALE);
         PROP_BULLET_PLUS_IMAGE = decodeSprite(res, R.drawable.pickup_firepower_plus, PROP_SPRITE_SCALE);
+        FREEZE_OVERLAY_IMAGE = decode(res, R.drawable.freeze_frost_edges);
 
         IMAGES.put(HeroAircraft.class, HERO_IMAGE);
         IMAGES.put(MobEnemy.class, MOB_ENEMY_IMAGE);
