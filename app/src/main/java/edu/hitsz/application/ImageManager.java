@@ -36,9 +36,9 @@ public final class ImageManager {
         if (!IMAGES.isEmpty()) return;
         HERO_IMAGE = decode(res, R.drawable.hero_aircraft);
         MOB_ENEMY_IMAGE = decode(res, R.drawable.mob);
-        Elite_ENEMY_IMAGE = decode(res, R.drawable.elite);
-        ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus);
-        ElitePro_ENEMY_IMAGE = decode(res, R.drawable.elite_pro);
+        Elite_ENEMY_IMAGE = decode(res, R.drawable.elite_aircraft);
+        ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus_aircraft);
+        ElitePro_ENEMY_IMAGE = decode(res, R.drawable.elite_pro_aircraft);
         BOSS_ENEMY_IMAGE = decode(res, R.drawable.boss_aircraft);
         HERO_BULLET_IMAGE = decode(res, R.drawable.bullet_hero);
         ENEMY_BULLET_IMAGE = decode(res, R.drawable.bullet_enemy);
