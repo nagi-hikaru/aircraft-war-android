@@ -34,7 +34,7 @@ public final class ImageManager {
 
     public static synchronized void init(Resources res) {
         if (!IMAGES.isEmpty()) return;
-        HERO_IMAGE = decode(res, R.drawable.my_hero);
+        HERO_IMAGE = decode(res, R.drawable.hero_aircraft);
         MOB_ENEMY_IMAGE = decode(res, R.drawable.mob);
         Elite_ENEMY_IMAGE = decode(res, R.drawable.elite);
         ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus);
