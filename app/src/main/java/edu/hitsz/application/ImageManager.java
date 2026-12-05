@@ -40,8 +40,8 @@ public final class ImageManager {
         ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus_aircraft);
         ElitePro_ENEMY_IMAGE = decode(res, R.drawable.elite_pro_aircraft);
         BOSS_ENEMY_IMAGE = decode(res, R.drawable.boss_aircraft);
-        HERO_BULLET_IMAGE = decode(res, R.drawable.bullet_hero);
-        ENEMY_BULLET_IMAGE = decode(res, R.drawable.bullet_enemy);
+        HERO_BULLET_IMAGE = decode(res, R.drawable.hero_energy_bolt);
+        ENEMY_BULLET_IMAGE = decode(res, R.drawable.enemy_energy_pellet);
         PROP_BLOOD_IMAGE = decode(res, R.drawable.prop_blood);
         PROP_BOMB_IMAGE = decode(res, R.drawable.prop_bomb);
         PROP_FREEZE_IMAGE = decode(res, R.drawable.prop_freeze);
