@@ -14,6 +14,8 @@ import edu.hitsz.bullet.HeroBullet;
 import edu.hitsz.prop.*;
 
 public final class ImageManager {
+    private static final float ENEMY_SPRITE_SCALE = 1.15f;
+    private static final float PROP_SPRITE_SCALE = 1.25f;
     private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();
 
     public static Bitmap HERO_IMAGE;
@@ -35,18 +37,18 @@ public final class ImageManager {
     public static synchronized void init(Resources res) {
         if (!IMAGES.isEmpty()) return;
         HERO_IMAGE = decode(res, R.drawable.hero_aircraft);
-        MOB_ENEMY_IMAGE = decode(res, R.drawable.mob_aircraft);
-        Elite_ENEMY_IMAGE = decode(res, R.drawable.elite_aircraft);
-        ElitePlus_ENEMY_IMAGE = decode(res, R.drawable.elite_plus_aircraft);
-        ElitePro_ENEMY_IMAGE = decode(res, R.drawable.elite_pro_aircraft);
-        BOSS_ENEMY_IMAGE = decode(res, R.drawable.boss_aircraft);
+        MOB_ENEMY_IMAGE = decodeSprite(res, R.drawable.mob_aircraft, ENEMY_SPRITE_SCALE);
+        Elite_ENEMY_IMAGE = decodeSprite(res, R.drawable.elite_aircraft, ENEMY_SPRITE_SCALE);
+        ElitePlus_ENEMY_IMAGE = decodeSprite(res, R.drawable.elite_plus_aircraft, ENEMY_SPRITE_SCALE);
+        ElitePro_ENEMY_IMAGE = decodeSprite(res, R.drawable.elite_pro_aircraft, ENEMY_SPRITE_SCALE);
+        BOSS_ENEMY_IMAGE = decodeSprite(res, R.drawable.boss_aircraft, ENEMY_SPRITE_SCALE);
         HERO_BULLET_IMAGE = decode(res, R.drawable.hero_energy_bolt);
         ENEMY_BULLET_IMAGE = decode(res, R.drawable.enemy_energy_pellet);
-        PROP_BLOOD_IMAGE = decode(res, R.drawable.pickup_health);
-        PROP_BOMB_IMAGE = decode(res, R.drawable.pickup_bomb);
-        PROP_FREEZE_IMAGE = decode(res, R.drawable.pickup_freeze);
-        PROP_BULLET_IMAGE = decode(res, R.drawable.pickup_firepower);
-        PROP_BULLET_PLUS_IMAGE = decode(res, R.drawable.pickup_firepower_plus);
+        PROP_BLOOD_IMAGE = decodeSprite(res, R.drawable.pickup_health, PROP_SPRITE_SCALE);
+        PROP_BOMB_IMAGE = decodeSprite(res, R.drawable.pickup_bomb, PROP_SPRITE_SCALE);
+        PROP_FREEZE_IMAGE = decodeSprite(res, R.drawable.pickup_freeze, PROP_SPRITE_SCALE);
+        PROP_BULLET_IMAGE = decodeSprite(res, R.drawable.pickup_firepower, PROP_SPRITE_SCALE);
+        PROP_BULLET_PLUS_IMAGE = decodeSprite(res, R.drawable.pickup_firepower_plus, PROP_SPRITE_SCALE);
 
         IMAGES.put(HeroAircraft.class, HERO_IMAGE);
         IMAGES.put(MobEnemy.class, MOB_ENEMY_IMAGE);
@@ -76,6 +78,12 @@ public final class ImageManager {
             default:
                 return decode(res, R.drawable.game_background_cloudfront);
         }
+    }
+
+    private static Bitmap decodeSprite(Resources res, int id, float scale) {
+        Bitmap image = decode(res, id);
+        return Bitmap.createScaledBitmap(image, Math.round(image.getWidth() * scale),
+                Math.round(image.getHeight() * scale), true);
     }
 
     private static Bitmap decode(Resources res, int id) {
