@@ -14,7 +14,7 @@ import edu.hitsz.bullet.HeroBullet;
 import edu.hitsz.prop.*;
 
 public final class ImageManager {
-    private static final float ENEMY_SPRITE_SCALE = 1.25f;
+    private static final float ENEMY_SPRITE_SCALE = 1.30f;
     private static final float PROP_SPRITE_SCALE = 1.25f;
     private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();
 
