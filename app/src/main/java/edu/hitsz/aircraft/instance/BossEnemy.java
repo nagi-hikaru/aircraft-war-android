@@ -4,6 +4,11 @@ import edu.hitsz.aircraft.shootmode.CircleShoot;
 
 // DONE: boss敌机
 public class BossEnemy extends AbstractEnemy {
+    @Override
+    public int getChargeReward() {
+        return 22;
+    }
+
 
     public BossEnemy(int locationX, int locationY, int speedX, int speedY, int hp,
                      int shootNum, int power, int direction, int maxHp) {

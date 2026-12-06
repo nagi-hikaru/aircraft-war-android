@@ -16,9 +16,11 @@ import android.view.MotionEvent;
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
+import edu.hitsz.Image.ChargeBarOverlay;
 import edu.hitsz.Image.FreezeOverlay;
 import edu.hitsz.Image.HealingOverlay;
 import edu.hitsz.Image.ImageManager;
+import edu.hitsz.Image.InvincibilityOverlay;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.factory.BossFactory;
@@ -45,6 +47,8 @@ public class AircraftGame extends BaseGame {
     private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
     private static final int HERO_HIT_INVULNERABILITY_FRAMES = 6 * HERO_HIT_BLINK_PHASE_FRAMES;
     private static final int HERO_HIT_DIM_ALPHA = 90;
+    private static final int CHARGE_CAPACITY = 100;
+    private static final int CHARGE_SHIELD_DURATION_FRAMES = 100;
 
     public interface GameEvents {
         void onBossChanged(boolean active);
@@ -64,6 +68,8 @@ public class AircraftGame extends BaseGame {
     private final Matrix backgroundTransform = new Matrix();
     private final FreezeOverlay freezeOverlay;
     private final HealingOverlay healingOverlay = new HealingOverlay();
+    private final ChargeBarOverlay chargeBarOverlay;
+    private final InvincibilityOverlay invincibilityOverlay = new InvincibilityOverlay();
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
@@ -86,6 +92,8 @@ public class AircraftGame extends BaseGame {
     private float scrollY;
     private int spawnFrames, shootFrames, enemyShootFrames;
     private int heroInvulnerabilityFrames, score;
+    private int charge;
+    private int chargeShieldFrames;
     private boolean gameOver;
     private AbstractEnemy activeBoss;
     private int scoreAtLastBoss;
@@ -96,6 +104,8 @@ public class AircraftGame extends BaseGame {
         healthLabel = context.getString(R.string.game_hud_health);
         scoreLabel = context.getString(R.string.game_hud_score);
         gameOverLabel = context.getString(R.string.game_over_title);
+        chargeBarOverlay = new ChargeBarOverlay(context.getString(R.string.game_hud_charge),
+                context.getString(R.string.game_hud_shield_active));
         this.events = events;
         PropReader.init(context.getAssets());
         ImageManager.init(context.getResources());
@@ -228,6 +238,7 @@ public class AircraftGame extends BaseGame {
         scrollY = (scrollY + 1) % backgroundPeriod;
         if (heroInvulnerabilityFrames > 0) heroInvulnerabilityFrames--;
         healingOverlay.update();
+        if (chargeShieldFrames > 0) chargeShieldFrames--;
 
         PointF target = touchTarget.getAndSet(null);
         if (target != null) {
@@ -322,6 +333,7 @@ public class AircraftGame extends BaseGame {
                 events.onBulletHit();
                 if (enemy.notValid()) {
                     score += enemy.getScore();
+                    awardCharge(enemy);
                     props.addAll(enemy.spawnProp());
                 }
                 break;
@@ -344,7 +356,7 @@ public class AircraftGame extends BaseGame {
     }
 
     private void damageHero(int damage) {
-        if (heroInvulnerabilityFrames > 0 || hero.notValid()) return;
+        if (chargeShieldFrames > 0 || heroInvulnerabilityFrames > 0 || hero.notValid()) return;
         int previousHp = hero.getHp();
         hero.decreaseHp(damage);
         if (!hero.notValid() && hero.getHp() < previousHp) {
@@ -352,16 +364,41 @@ public class AircraftGame extends BaseGame {
         }
     }
 
+    private void awardCharge(AbstractEnemy enemy) {
+        if (chargeShieldFrames > 0) return;
+        charge += enemy.getChargeReward();
+        if (charge >= CHARGE_CAPACITY) {
+            charge = 0;
+            chargeShieldFrames = CHARGE_SHIELD_DURATION_FRAMES;
+        }
+    }
+
     private void collectProps() {
         for (AbstractProp prop : props) {
             if (!prop.notValid() && hero.crash(prop)) {
                 int previousHp = hero.getHp();
-                prop.activate();
+                boolean bomb = prop instanceof BombProp;
+                if (bomb) {
+                    activateBomb((BombProp) prop);
+                } else {
+                    prop.activate();
+                }
                 if (hero.getHp() > previousHp) healingOverlay.activate();
                 if (prop instanceof FreezeProp) freezeOverlay.activate();
                 prop.vanish();
-                events.onSupplyCollected(prop instanceof BombProp);
+                events.onSupplyCollected(bomb);
             }
+        }
+    }
+
+    private void activateBomb(BombProp bomb) {
+        List<AbstractEnemy> aliveBeforeBlast = new ArrayList<>();
+        for (AbstractEnemy enemy : enemies) {
+            if (!enemy.notValid()) aliveBeforeBlast.add(enemy);
+        }
+        bomb.activate();
+        for (AbstractEnemy enemy : aliveBeforeBlast) {
+            if (enemy.notValid()) awardCharge(enemy);
         }
     }
 
@@ -380,6 +417,11 @@ public class AircraftGame extends BaseGame {
         if (!hero.notValid()) drawHero(canvas, frame);
 
         drawHud(canvas);
+        boolean shieldActive = chargeShieldFrames > 0;
+        float chargeBarFraction = shieldActive
+                ? chargeShieldFrames / (float) CHARGE_SHIELD_DURATION_FRAMES
+                : charge / (float) CHARGE_CAPACITY;
+        chargeBarOverlay.draw(canvas, frame.width, frame.height, chargeBarFraction, shieldActive);
         if (gameOver) {
             paint.setTextSize(26);
             float x = (frame.width - paint.measureText(gameOverLabel)) / 2;
@@ -427,10 +469,13 @@ public class AircraftGame extends BaseGame {
         healingOverlay.draw(canvas, x, y, hero.getWidth());
         int previousAlpha = paint.getAlpha();
         int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - heroInvulnerabilityFrames;
-        if (heroInvulnerabilityFrames > 0 && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
+        if (chargeShieldFrames == 0 && heroInvulnerabilityFrames > 0
+                && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
             paint.setAlpha(HERO_HIT_DIM_ALPHA);
         }
         drawSprite(canvas, hero.getImage(), x, y);
         paint.setAlpha(previousAlpha);
+        invincibilityOverlay.draw(canvas, x, y, hero.getWidth(), hero.getHeight(),
+                chargeShieldFrames, CHARGE_SHIELD_DURATION_FRAMES);
     }
 }

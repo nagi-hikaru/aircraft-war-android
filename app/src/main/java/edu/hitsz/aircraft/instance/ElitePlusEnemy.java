@@ -6,6 +6,11 @@ import java.util.Timer;
 
 //DONE: 精锐敌机
 public class ElitePlusEnemy extends AbstractEnemy {
+    @Override
+    public int getChargeReward() {
+        return 9;
+    }
+
 
     public ElitePlusEnemy(int locationX, int locationY, int speedX, int speedY, int hp,
                           int shootNum, int power, int direction, int score) {

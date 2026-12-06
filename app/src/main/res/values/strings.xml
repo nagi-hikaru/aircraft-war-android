@@ -16,6 +16,8 @@
     <string name="game_over_score">本局得分：%1$d</string>
     <string name="game_hud_health">生命</string>
     <string name="game_hud_score">分数</string>
+    <string name="game_hud_charge">无敌充能</string>
+    <string name="game_hud_shield_active">无敌中</string>
     <string name="dialog_cancel">取消</string>
     <string name="return_to_menu">返回菜单</string>
 </resources>

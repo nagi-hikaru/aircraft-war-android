@@ -8,6 +8,11 @@ import edu.hitsz.aircraft.shootmode.StraightShoot;
  * @author hitsz
  */
 public class MobEnemy extends AbstractEnemy {
+    @Override
+    public int getChargeReward() {
+        return 4;
+    }
+
 
     public MobEnemy(int locationX, int locationY, int speedX, int speedY, int hp,
                     int shootNum, int power, int direction, int score) {
