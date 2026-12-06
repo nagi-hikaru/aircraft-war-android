@@ -3,6 +3,7 @@ package edu.hitsz.aircraft.shootmode;
 import edu.hitsz.aircraft.instance.AbstractAircraft;
 import edu.hitsz.aircraft.instance.HeroAircraft;
 import edu.hitsz.bullet.BaseBullet;
+import edu.hitsz.bullet.BulletStyle;
 import edu.hitsz.bullet.EnemyBullet;
 import edu.hitsz.bullet.HeroBullet;
 
@@ -14,6 +15,7 @@ public abstract class ShootMode {
     protected AbstractAircraft aircraft;
     protected final boolean isHero;
     protected final int speedFactor;
+    private final BulletStyle bulletStyle;
 
     /**
      * 构造函数，初始化射击模式
@@ -21,9 +23,14 @@ public abstract class ShootMode {
      * @param aircraft 执行射击的飞机对象
      */
     public ShootMode(AbstractAircraft aircraft) {
+        this(aircraft, BulletStyle.STRAIGHT);
+    }
+
+    protected ShootMode(AbstractAircraft aircraft, BulletStyle bulletStyle) {
         this.aircraft = aircraft;
         this.isHero = aircraft instanceof HeroAircraft;
         this.speedFactor = isHero ? 25 : 5;
+        this.bulletStyle = bulletStyle;
     }
 
     /**
@@ -45,9 +52,9 @@ public abstract class ShootMode {
      */
     protected BaseBullet createBullet(int locationX, int locationY, int speedX, int speedY, int power) {
         if (isHero) {
-            return new HeroBullet(locationX, locationY, speedX, speedY, power);
+            return new HeroBullet(locationX, locationY, speedX, speedY, power, bulletStyle);
         } else {
-            return new EnemyBullet(locationX, locationY, speedX, speedY, power);
+            return new EnemyBullet(locationX, locationY, speedX, speedY, power, bulletStyle);
         }
     }
 

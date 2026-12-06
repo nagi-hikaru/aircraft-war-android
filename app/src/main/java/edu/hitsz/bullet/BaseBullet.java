@@ -10,10 +10,17 @@ import edu.hitsz.prop.SubjectProp;
 public abstract class BaseBullet extends AbstractFlyingObject {
 
     private final int power;
+    private final BulletStyle style;
 
     public BaseBullet(int locationX, int locationY, int speedX, int speedY, int power) {
+        this(locationX, locationY, speedX, speedY, power, BulletStyle.STRAIGHT);
+    }
+
+    protected BaseBullet(int locationX, int locationY, int speedX, int speedY,
+                         int power, BulletStyle style) {
         super(locationX, locationY, speedX, speedY);
         this.power = power;
+        this.style = style;
     }
 
     @Override
@@ -39,5 +46,9 @@ public abstract class BaseBullet extends AbstractFlyingObject {
 
     public int getPower() {
         return power;
+    }
+
+    public BulletStyle getStyle() {
+        return style;
     }
 }

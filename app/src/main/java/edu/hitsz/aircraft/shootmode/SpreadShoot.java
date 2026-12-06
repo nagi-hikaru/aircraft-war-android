@@ -2,6 +2,7 @@ package edu.hitsz.aircraft.shootmode;
 
 import edu.hitsz.aircraft.instance.AbstractAircraft;
 import edu.hitsz.bullet.BaseBullet;
+import edu.hitsz.bullet.BulletStyle;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -20,7 +21,7 @@ public class SpreadShoot extends ShootMode {
      * @param aircraft 执行射击的飞机对象
      */
     public SpreadShoot(AbstractAircraft aircraft) {
-        super(aircraft);
+        super(aircraft, BulletStyle.SPREAD);
     }
 
     /**

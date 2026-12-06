@@ -2,6 +2,7 @@ package edu.hitsz.aircraft.shootmode;
 
 import edu.hitsz.aircraft.instance.AbstractAircraft;
 import edu.hitsz.bullet.BaseBullet;
+import edu.hitsz.bullet.BulletStyle;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -25,7 +26,7 @@ public class CircleShoot extends ShootMode {
      * @param aircraft 执行射击的飞机对象
      */
     public CircleShoot(AbstractAircraft aircraft) {
-        super(aircraft);
+        super(aircraft, BulletStyle.CIRCLE);
     }
 
     /**

@@ -12,6 +12,11 @@ public class EnemyBullet extends BaseBullet {
         super(locationX, locationY, speedX, speedY, power);
     }
 
+    public EnemyBullet(int locationX, int locationY, int speedX, int speedY,
+                       int power, BulletStyle style) {
+        super(locationX, locationY, speedX, speedY, power, style);
+    }
+
     /**
      * 炸弹爆炸效果处理
      * 触发爆炸时，使子弹从游戏中消失

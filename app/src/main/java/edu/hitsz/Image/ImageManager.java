@@ -9,7 +9,7 @@ import java.util.Map;
 
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.*;
-import edu.hitsz.bullet.EnemyBullet;
+import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.bullet.HeroBullet;
 import edu.hitsz.prop.*;
 
@@ -18,7 +18,7 @@ public final class ImageManager {
     public static final int WINDOW_WIDTH = 512;
     public static final int WINDOW_HEIGHT = 768;
 
-    private static final float ENEMY_SPRITE_SCALE = 1.15f;
+    private static final float ENEMY_SPRITE_SCALE = 1.25f;
     private static final float PROP_SPRITE_SCALE = 1.25f;
     private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();
 
@@ -30,6 +30,10 @@ public final class ImageManager {
     public static Bitmap BOSS_ENEMY_IMAGE;
     public static Bitmap HERO_BULLET_IMAGE;
     public static Bitmap ENEMY_BULLET_IMAGE;
+    private static Bitmap heroSpreadBulletImage;
+    private static Bitmap enemySpreadBulletImage;
+    private static Bitmap heroCircleBulletImage;
+    private static Bitmap enemyCircleBulletImage;
     public static Bitmap PROP_BLOOD_IMAGE;
     public static Bitmap PROP_BOMB_IMAGE;
     public static Bitmap PROP_FREEZE_IMAGE;
@@ -49,6 +53,10 @@ public final class ImageManager {
         BOSS_ENEMY_IMAGE = decodeSprite(res, R.drawable.boss_aircraft, ENEMY_SPRITE_SCALE);
         HERO_BULLET_IMAGE = decode(res, R.drawable.hero_energy_bolt);
         ENEMY_BULLET_IMAGE = decode(res, R.drawable.enemy_energy_pellet);
+        heroSpreadBulletImage = decode(res, R.drawable.hero_spread_bolt);
+        enemySpreadBulletImage = decode(res, R.drawable.enemy_spread_bolt);
+        heroCircleBulletImage = decode(res, R.drawable.hero_circle_pulse);
+        enemyCircleBulletImage = decode(res, R.drawable.enemy_circle_pulse);
         PROP_BLOOD_IMAGE = decodeSprite(res, R.drawable.pickup_health, PROP_SPRITE_SCALE);
         PROP_BOMB_IMAGE = decodeSprite(res, R.drawable.pickup_bomb, PROP_SPRITE_SCALE);
         PROP_FREEZE_IMAGE = decodeSprite(res, R.drawable.pickup_freeze, PROP_SPRITE_SCALE);
@@ -62,8 +70,6 @@ public final class ImageManager {
         IMAGES.put(ElitePlusEnemy.class, ElitePlus_ENEMY_IMAGE);
         IMAGES.put(EliteProEnemy.class, ElitePro_ENEMY_IMAGE);
         IMAGES.put(BossEnemy.class, BOSS_ENEMY_IMAGE);
-        IMAGES.put(HeroBullet.class, HERO_BULLET_IMAGE);
-        IMAGES.put(EnemyBullet.class, ENEMY_BULLET_IMAGE);
         IMAGES.put(BloodProp.class, PROP_BLOOD_IMAGE);
         IMAGES.put(BombProp.class, PROP_BOMB_IMAGE);
         IMAGES.put(FreezeProp.class, PROP_FREEZE_IMAGE);
@@ -72,7 +78,22 @@ public final class ImageManager {
     }
 
     public static Bitmap get(Object object) {
+        if (object instanceof BaseBullet) {
+            return getBulletImage((BaseBullet) object);
+        }
         return IMAGES.get(object.getClass());
+    }
+
+    private static Bitmap getBulletImage(BaseBullet bullet) {
+        boolean hero = bullet instanceof HeroBullet;
+        switch (bullet.getStyle()) {
+            case SPREAD:
+                return hero ? heroSpreadBulletImage : enemySpreadBulletImage;
+            case CIRCLE:
+                return hero ? heroCircleBulletImage : enemyCircleBulletImage;
+            default:
+                return hero ? HERO_BULLET_IMAGE : ENEMY_BULLET_IMAGE;
+        }
     }
 
     public static Bitmap loadBackground(Resources res, String mode) {
