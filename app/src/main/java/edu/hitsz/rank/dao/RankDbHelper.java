@@ -9,7 +9,7 @@ import edu.hitsz.rank.Rank;
 
 final class RankDbHelper extends SQLiteOpenHelper {
     static final String TABLE = "rank";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     RankDbHelper(Context context) {
         super(context.getApplicationContext(), "rank.db", null, VERSION);
@@ -25,12 +25,14 @@ final class RankDbHelper extends SQLiteOpenHelper {
                 + "difficulty TEXT NOT NULL CHECK(difficulty IN ('easy', 'medium', 'hell')))");
         db.execSQL("CREATE INDEX rank_difficulty_order ON " + TABLE
                 + " (difficulty, score DESC, created_at ASC, id ASC)");
+        db.execSQL("CREATE UNIQUE INDEX rank_difficulty_name ON " + TABLE
+                + " (difficulty, name)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion == 1 && newVersion == 2) {
-            // Development scores from version 1 did not record a difficulty.
+        if ((oldVersion == 1 || oldVersion == 2) && newVersion == 3) {
+            // Rebuild the development leaderboard with one entry per player and difficulty.
             db.execSQL("DROP TABLE " + TABLE);
             onCreate(db);
             return;

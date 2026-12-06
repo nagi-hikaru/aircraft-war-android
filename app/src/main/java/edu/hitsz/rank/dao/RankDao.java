@@ -7,6 +7,6 @@ import edu.hitsz.rank.Rank;
 
 public interface RankDao {
     List<Rank> list(Difficulty difficulty);
-    void insert(Rank rank);
+    boolean saveBest(Rank rank);
     boolean delete(String id);
 }

@@ -13,6 +13,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.Toast;
 
 import java.util.UUID;
 
@@ -43,7 +44,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private GameDialog resultDialog;
     private GameDialog saveDialog;
     private long finishedAt;
-    private boolean scoreSaved;
+    private String savedPlayerName;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,7 +95,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         super.onStart();
         visible = true;
         applyImmersiveMode();
-        if (scoreSaved) {
+        if (savedPlayerName != null) {
             openRanking();
         } else if (finalScore != null) {
             showResult();
@@ -247,11 +248,16 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
 
         RankStore.execute(() -> {
             try {
-                dao.insert(record);
+                boolean newBest = dao.saveBest(record);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    scoreSaved = true;
-                    if (visible) openRanking();
+                    savedPlayerName = name;
+                    if (visible) {
+                        if (!newBest) {
+                            Toast.makeText(this, R.string.rank_best_unchanged, Toast.LENGTH_SHORT).show();
+                        }
+                        openRanking();
+                    }
                 });
             } catch (RuntimeException error) {
                 runOnUiThread(() -> {
@@ -267,7 +273,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     }
 
     private void openRanking() {
-        startActivity(new Intent(this, RankActivity.class).putExtra(Difficulty.EXTRA, difficulty.key));
+        startActivity(new Intent(this, RankActivity.class)
+                .putExtra(Difficulty.EXTRA, difficulty.key)
+                .putExtra(RankActivity.EXTRA_PLAYER_NAME, savedPlayerName));
         finish();
     }
 }

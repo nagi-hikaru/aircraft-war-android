@@ -24,6 +24,8 @@ import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
 
 public class RankActivity extends Activity {
+    static final String EXTRA_PLAYER_NAME = "rank_player_name";
+
     private RankAdapter adapter;
     private RankDao dao;
     private ListView list;
@@ -32,6 +34,7 @@ public class RankActivity extends Activity {
     private TextView personalPosition;
     private TextView personalName;
     private TextView personalScore;
+    private String playerName;
     private Difficulty selectedDifficulty;
     private Difficulty displayedDifficulty;
     private int rankRequest;
@@ -63,6 +66,7 @@ public class RankActivity extends Activity {
         personalPosition = findViewById(R.id.rank_personal_position);
         personalName = findViewById(R.id.rank_personal_name);
         personalScore = findViewById(R.id.rank_personal_score);
+        playerName = getIntent().getStringExtra(EXTRA_PLAYER_NAME);
         dao = RankStore.get(this);
         adapter = new RankAdapter(this);
         list.setAdapter(adapter);
@@ -212,21 +216,19 @@ public class RankActivity extends Activity {
     }
 
     private void refreshPersonalRank(List<Rank> records) {
-        Rank latest = null;
-        for (Rank record : records) {
-            if (latest == null || record.createdAt > latest.createdAt) latest = record;
-        }
-        if (latest != null) {
-            // The database already returns records in descending score order.
-            for (int i = 0; i < records.size(); i++) {
-                Rank record = records.get(i);
-                if (latest.name.equals(record.name)) {
-                    showPersonalRank(record, i + 1);
-                    return;
+        int position = -1;
+        for (int i = 0; i < records.size(); i++) {
+            Rank record = records.get(i);
+            if (playerName != null) {
+                if (playerName.equals(record.name)) {
+                    position = i;
+                    break;
                 }
+            } else if (position == -1 || record.createdAt > records.get(position).createdAt) {
+                position = i;
             }
         }
-        showPersonalRank(null, 0);
+        showPersonalRank(position >= 0 ? records.get(position) : null, position + 1);
     }
 
     private void showPersonalRank(Rank record, int position) {
