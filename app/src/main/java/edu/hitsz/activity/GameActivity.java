@@ -207,8 +207,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private void showResult() {
         if (!visible || isFinishing() || resultDialog != null) return;
         if (audioEnabled && effects != null) effects.playGameOver();
-        resultDialog = new GameDialog(this, R.string.game_over_title,
-                R.string.return_to_menu, R.string.rank_save_result);
+        resultDialog = GameDialog.forResult(this, view -> {
+            resultDialog.dismiss();
+            recreate();
+        });
         resultDialog.setMessage(getString(R.string.game_over_score, finalScore));
         resultDialog.secondary.setOnClickListener(view ->
                 navigateUpTo(new Intent(this, MainActivity.class)));

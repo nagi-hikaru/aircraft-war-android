@@ -20,6 +20,18 @@ final class GameDialog extends Dialog {
     private final EditText playerName;
 
     GameDialog(Activity activity, int title, int secondaryLabel, int primaryLabel) {
+        this(activity, title, secondaryLabel, primaryLabel, false);
+    }
+
+    static GameDialog forResult(Activity activity, View.OnClickListener restart) {
+        GameDialog dialog = new GameDialog(activity, R.string.game_over_title,
+                R.string.return_to_menu, R.string.rank_save_result, true);
+        dialog.findViewById(R.id.dialog_restart).setOnClickListener(restart);
+        return dialog;
+    }
+
+    private GameDialog(Activity activity, int title, int secondaryLabel, int primaryLabel,
+                       boolean resultActions) {
         super(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.dialog_game);
@@ -28,10 +40,12 @@ final class GameDialog extends Dialog {
         heading.setAccessibilityHeading(true);
         message = findViewById(R.id.dialog_message);
         playerName = findViewById(R.id.dialog_player_name);
-        secondary = findViewById(R.id.dialog_secondary);
+        findViewById(R.id.dialog_actions).setVisibility(resultActions ? View.GONE : View.VISIBLE);
+        findViewById(R.id.dialog_result_actions).setVisibility(resultActions ? View.VISIBLE : View.GONE);
+        secondary = findViewById(resultActions ? R.id.dialog_result_menu : R.id.dialog_secondary);
         secondary.setText(secondaryLabel);
         secondary.setOnClickListener(view -> dismiss());
-        primary = findViewById(R.id.dialog_primary);
+        primary = findViewById(resultActions ? R.id.dialog_result_save : R.id.dialog_primary);
         primary.setText(primaryLabel);
         setCanceledOnTouchOutside(false);
     }
