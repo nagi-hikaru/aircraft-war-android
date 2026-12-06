@@ -33,13 +33,14 @@ public class MobFactory extends EnemyFactory{
      * @return 创建的普通敌机对象
      */
     @Override
-    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
-        AbstractEnemy mobEnemy = new MobEnemy(spawnX(fieldWidth, ImageManager.MOB_ENEMY_IMAGE.getWidth())
+    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight, float pixelScale) {
+        AbstractEnemy mobEnemy = new MobEnemy(spawnX(fieldWidth, ImageManager.MOB_ENEMY_IMAGE.getWidth() * pixelScale)
                 , spawnY(fieldHeight)
                 , (int)(speedX * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(speedY * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(hp * Math.pow(hpIncreaseFactor / 100.0,  level))
                 , shootNum, power, direction, score);
+        mobEnemy.setPixelScale(pixelScale);
         SubjectProp.addObserver(mobEnemy);
         return mobEnemy;
     }

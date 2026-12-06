@@ -12,7 +12,7 @@ public abstract class AbstractEnemy extends AbstractAircraft {
 
     protected int score;
 
-    public AbstractEnemy(int locationX, int locationY, int speedX, int speedY, int hp,
+    public AbstractEnemy(float locationX, float locationY, int speedX, int speedY, int hp,
                          int shootNum, int power, int direction, int score) {
         super(locationX, locationY, speedX, speedY, hp, shootNum, power, direction);
         this.score = score;

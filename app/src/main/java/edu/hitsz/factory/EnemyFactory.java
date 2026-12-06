@@ -29,13 +29,18 @@ public abstract class EnemyFactory {
         this.speedIncreaseFactor = speedIncreaseFactor;
     }
 
-    protected final int spawnX(float fieldWidth, int spriteWidth) {
-        return (int) (spriteWidth / 2f + Math.random() * (fieldWidth - spriteWidth));
+    protected final float spawnX(float fieldWidth, float spriteWidth) {
+        return (float) (spriteWidth / 2f + Math.random() * (fieldWidth - spriteWidth));
     }
 
-    protected final int spawnY(float fieldHeight) {
-        return (int) (Math.random() * fieldHeight * 0.05);
+    protected final float spawnY(float fieldHeight) {
+        return (float) (Math.random() * fieldHeight * 0.05);
     }
 
-    public abstract AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight);
+    public final AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
+        return createAircraft(level, fieldWidth, fieldHeight, 1f);
+    }
+
+    public abstract AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight,
+                                                 float pixelScale);
 }

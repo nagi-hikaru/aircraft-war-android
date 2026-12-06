@@ -12,7 +12,7 @@ public class EliteEnemy extends AbstractEnemy {
     }
 
 
-    public EliteEnemy(int locationX, int locationY, int speedX, int speedY, int hp,
+    public EliteEnemy(float locationX, float locationY, int speedX, int speedY, int hp,
                       int shootNum, int power, int direction, int score) {
         super(locationX, locationY, speedX, speedY, hp, shootNum, power, direction, score);
         this.shootMode = new StraightShoot(this);

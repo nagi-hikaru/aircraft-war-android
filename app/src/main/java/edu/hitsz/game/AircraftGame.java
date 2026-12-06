@@ -163,7 +163,7 @@ public class AircraftGame extends BaseGame {
                 EDGE_EXCLUSION_HEIGHT_DP * getResources().getDisplayMetrics().density));
         // Follow the player's drag. Leave the rest of both edges available to Android.
         float centerY = Float.isNaN(lastTouchHeightFraction)
-                ? height - new Playfield(width, height).scale * hero.getHeight()
+                ? height - Playfield.pixelScaleFor(width, height) * hero.getImage().getHeight()
                 : lastTouchHeightFraction * height;
         int top = Math.max(0, Math.min(height - bandHeight,
                 Math.round(centerY - bandHeight / 2f)));
@@ -205,12 +205,14 @@ public class AircraftGame extends BaseGame {
 
     @Override
     protected void onPlayfieldChanged(Playfield previous, Playfield current) {
+        float backgroundPhase = previous == null ? 0f : scrollY / backgroundPeriod;
         backgroundScale = Math.max(current.width / background.getWidth(),
                 current.height / background.getHeight());
         backgroundLeft = (current.width - background.getWidth() * backgroundScale) / 2f;
         backgroundPeriod = 2f * background.getHeight() * backgroundScale;
-        scrollY %= backgroundPeriod;
+        scrollY = backgroundPhase * backgroundPeriod;
 
+        hero.setPixelScale(current.pixelScale);
         if (previous == null) {
             moveHero(current.width / 2f, current.height - hero.getHeight(), current);
         } else {
@@ -218,31 +220,32 @@ public class AircraftGame extends BaseGame {
             float scaleX = current.width / previous.width;
             float scaleY = current.height / previous.height;
             moveHero(hero.getLocationX() * scaleX, hero.getLocationY() * scaleY, current);
-            resizeObjects(enemies, scaleX, scaleY);
-            resizeObjects(heroBullets, scaleX, scaleY);
-            resizeObjects(enemyBullets, scaleX, scaleY);
-            resizeObjects(props, scaleX, scaleY);
+            resizeObjects(enemies, scaleX, scaleY, current.pixelScale);
+            resizeObjects(heroBullets, scaleX, scaleY, current.pixelScale);
+            resizeObjects(enemyBullets, scaleX, scaleY, current.pixelScale);
+            resizeObjects(props, scaleX, scaleY, current.pixelScale);
         }
     }
 
     private static void resizeObjects(List<? extends AbstractFlyingObject> objects,
-                                      float scaleX, float scaleY) {
+                                      float scaleX, float scaleY, float pixelScale) {
         for (AbstractFlyingObject object : objects) {
             object.setLocation(object.getLocationX() * scaleX, object.getLocationY() * scaleY);
+            object.setPixelScale(pixelScale);
         }
     }
 
     @Override
     protected void updateGame(Playfield frame) {
         if (gameOver) return;
-        scrollY = (scrollY + 1) % backgroundPeriod;
+        scrollY = (scrollY + frame.pixelScale) % backgroundPeriod;
         if (heroInvulnerabilityFrames > 0) heroInvulnerabilityFrames--;
         healingOverlay.update();
         if (chargeShieldFrames > 0) chargeShieldFrames--;
 
         PointF target = touchTarget.getAndSet(null);
         if (target != null) {
-            moveHero(target.x / frame.scale, target.y / frame.scale, frame);
+            moveHero(target.x, target.y, frame);
         }
 
         if (++spawnFrames >= spawnCycle) {
@@ -303,23 +306,23 @@ public class AircraftGame extends BaseGame {
         if (enemies.size() >= maxEnemies) return;
         if (bossFactory != null && activeBoss == null
                 && score - scoreAtLastBoss >= bossSpawnScore) {
-            activeBoss = bossFactory.createAircraft(0, frame.width, frame.height);
+            activeBoss = bossFactory.createAircraft(0, frame.width, frame.height, frame.pixelScale);
             enemies.add(activeBoss);
             scoreAtLastBoss = score;
             events.onBossChanged(true);
         }
         if (enemies.size() >= maxEnemies) return;
-        enemies.add(mob.createAircraft(0, frame.width, frame.height));
+        enemies.add(mob.createAircraft(0, frame.width, frame.height, frame.pixelScale));
 
         int total = eliteWeight + plusWeight + proWeight;
         if (enemies.size() >= maxEnemies || total <= 0) return;
         int roll = random.nextInt(total);
         if (roll < eliteWeight) {
-            enemies.add(elite.createAircraft(0, frame.width, frame.height));
+            enemies.add(elite.createAircraft(0, frame.width, frame.height, frame.pixelScale));
         } else if (roll < eliteWeight + plusWeight) {
-            enemies.add(elitePlus.createAircraft(0, frame.width, frame.height));
+            enemies.add(elitePlus.createAircraft(0, frame.width, frame.height, frame.pixelScale));
         } else {
-            enemies.add(elitePro.createAircraft(0, frame.width, frame.height));
+            enemies.add(elitePro.createAircraft(0, frame.width, frame.height, frame.pixelScale));
         }
     }
 
@@ -416,66 +419,77 @@ public class AircraftGame extends BaseGame {
         for (AbstractProp prop : props) drawObject(canvas, prop);
         if (!hero.notValid()) drawHero(canvas, frame);
 
-        drawHud(canvas);
+        drawHud(canvas, frame.pixelScale);
         boolean shieldActive = chargeShieldFrames > 0;
         float chargeBarFraction = shieldActive
                 ? chargeShieldFrames / (float) CHARGE_SHIELD_DURATION_FRAMES
                 : charge / (float) CHARGE_CAPACITY;
-        chargeBarOverlay.draw(canvas, frame.width, frame.height, chargeBarFraction, shieldActive);
+        chargeBarOverlay.draw(canvas, frame.width, frame.height, frame.pixelScale,
+                chargeBarFraction, shieldActive);
         if (gameOver) {
-            paint.setTextSize(26);
+            paint.setTextSize(26f * frame.pixelScale);
             float x = (frame.width - paint.measureText(gameOverLabel)) / 2;
             canvas.drawText(gameOverLabel, x, frame.height / 2f, paint);
         }
     }
 
-    private void drawHud(Canvas canvas) {
+    private void drawHud(Canvas canvas, float scale) {
         int hp = Math.max(0, hero.getHp());
         float health = clamp(hp / (float) Math.max(1, hero.getMaxHp()), 0f, 1f);
-        float left = 12f;
-        float width = 168f;
+        float left = 12f * scale;
+        float width = 168f * scale;
+        float top = 12f * scale;
+        float bottom = 38f * scale;
+        float border = 2f * scale;
+        float innerLeft = left + border;
+        float innerTop = top + border;
+        float innerBottom = bottom - border;
+        float innerRadius = 3f * scale;
 
         paint.setColor(0xFF53B8EF);
-        canvas.drawRoundRect(left, 12f, left + width, 38f, 5f, 5f, paint);
+        canvas.drawRoundRect(left, top, left + width, bottom, 5f * scale, 5f * scale, paint);
         paint.setColor(0xFF102748);
-        canvas.drawRoundRect(left + 2f, 14f, left + width - 2f, 36f, 3f, 3f, paint);
+        canvas.drawRoundRect(innerLeft, innerTop, left + width - border, innerBottom,
+                innerRadius, innerRadius, paint);
         if (health > 0f) {
             paint.setColor(health <= .25f ? 0xFFB9344B : 0xFF087A63);
-            canvas.drawRoundRect(left + 2f, 14f, left + 2f + (width - 4f) * health,
-                    36f, 3f, 3f, paint);
+            canvas.drawRoundRect(innerLeft, innerTop, innerLeft + (width - 2f * border) * health,
+                    innerBottom, innerRadius, innerRadius, paint);
         }
 
         paint.setColor(Color.WHITE);
-        paint.setShadowLayer(2f, 0f, 1f, Color.BLACK);
-        paint.setTextSize(18f);
+        paint.setShadowLayer(2f * scale, 0f, scale, Color.BLACK);
+        paint.setTextSize(18f * scale);
         String healthText = healthLabel + " " + hp;
         canvas.drawText(healthText, left + (width - paint.measureText(healthText)) / 2f,
-                31f, paint);
-        paint.setTextSize(24f);
-        canvas.drawText(scoreLabel + " " + score, left, 65f, paint);
+                31f * scale, paint);
+        paint.setTextSize(24f * scale);
+        canvas.drawText(scoreLabel + " " + score, left, 65f * scale, paint);
         paint.clearShadowLayer();
     }
 
     private void drawObject(Canvas canvas, AbstractFlyingObject object) {
-        drawSprite(canvas, object.getImage(), object.getLocationX(),
-                object.getLocationY());
+        drawSprite(canvas, object.getImage(), object.getLocationX(), object.getLocationY(),
+                object.getWidth(), object.getHeight());
     }
 
     private void drawHero(Canvas canvas, Playfield frame) {
         // Show input that arrived after the logic step without moving collision state.
         PointF target = isPaused() || gameOver ? null : touchTarget.get();
-        float x = target == null ? hero.getLocationX() : clampHeroX(target.x / frame.scale, frame);
-        float y = target == null ? hero.getLocationY() : clampHeroY(target.y / frame.scale, frame);
-        healingOverlay.draw(canvas, x, y, hero.getWidth());
+        float x = target == null ? hero.getLocationX() : clampHeroX(target.x, frame);
+        float y = target == null ? hero.getLocationY() : clampHeroY(target.y, frame);
+        float width = hero.getWidth();
+        float height = hero.getHeight();
+        healingOverlay.draw(canvas, x, y, width, frame.pixelScale);
         int previousAlpha = paint.getAlpha();
         int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - heroInvulnerabilityFrames;
         if (chargeShieldFrames == 0 && heroInvulnerabilityFrames > 0
                 && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
             paint.setAlpha(HERO_HIT_DIM_ALPHA);
         }
-        drawSprite(canvas, hero.getImage(), x, y);
+        drawSprite(canvas, hero.getImage(), x, y, width, height);
         paint.setAlpha(previousAlpha);
-        invincibilityOverlay.draw(canvas, x, y, hero.getWidth(), hero.getHeight(),
+        invincibilityOverlay.draw(canvas, x, y, width, height, frame.pixelScale,
                 chargeShieldFrames, CHARGE_SHIELD_DURATION_FRAMES);
     }
 }

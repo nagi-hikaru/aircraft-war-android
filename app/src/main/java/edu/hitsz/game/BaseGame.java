@@ -17,22 +17,28 @@ public abstract class BaseGame extends SurfaceView
     private static final String TAG = "AircraftWar";
     private static final int FRAME_MS = 40;
     protected static final class Playfield {
+        private static final float REFERENCE_ART_WIDTH = 512f;
+        private static final float REFERENCE_ART_HEIGHT = 768f;
+
         final float width;
         final float height;
-        final float scale;
+        final float pixelScale;
 
         Playfield(int pixelWidth, int pixelHeight) {
-            float widthScale = pixelWidth / (float) ImageManager.WINDOW_WIDTH;
-            float heightScale = pixelHeight / (float) ImageManager.WINDOW_HEIGHT;
-            // Keep the original minimum playfield and extend whichever axis has room.
-            scale = Math.min(widthScale, heightScale);
-            width = widthScale <= heightScale ? ImageManager.WINDOW_WIDTH : pixelWidth / scale;
-            height = heightScale <= widthScale ? ImageManager.WINDOW_HEIGHT : pixelHeight / scale;
+            width = pixelWidth;
+            height = pixelHeight;
+            pixelScale = pixelScaleFor(pixelWidth, pixelHeight);
+        }
+
+        static float pixelScaleFor(int width, int height) {
+            // Keep the original proportions for art and movement on tall and wide surfaces.
+            return Math.min(width / REFERENCE_ART_WIDTH, height / REFERENCE_ART_HEIGHT);
         }
     }
 
     protected final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
             | Paint.FILTER_BITMAP_FLAG);
+    private final RectF spriteBounds = new RectF();
     private volatile Playfield playfield;
     private Playfield appliedPlayfield;
     private volatile boolean running;
@@ -107,7 +113,6 @@ public abstract class BaseGame extends SurfaceView
         if (canvas == null) return;
         try {
             canvas.drawColor(Color.BLACK);
-            canvas.scale(frame.scale, frame.scale);
             drawGame(canvas, frame);
         } finally {
             holder.unlockCanvasAndPost(canvas);
@@ -128,10 +133,11 @@ public abstract class BaseGame extends SurfaceView
 
     protected abstract void drawGame(Canvas canvas, Playfield frame);
 
-    protected final void drawSprite(Canvas c, Bitmap image, float x, float y) {
-        float halfW = image.getWidth() / 2f;
-        float halfH = image.getHeight() / 2f;
-        c.drawBitmap(image, null, new RectF(x - halfW, y - halfH,
-                x + halfW, y + halfH), paint);
+    protected final void drawSprite(Canvas c, Bitmap image, float x, float y,
+                                    float width, float height) {
+        float halfW = width / 2f;
+        float halfH = height / 2f;
+        spriteBounds.set(x - halfW, y - halfH, x + halfW, y + halfH);
+        c.drawBitmap(image, null, spriteBounds, paint);
     }
 }

@@ -22,7 +22,7 @@ public final class HealingOverlay {
         if (remainingFrames > 0) remainingFrames--;
     }
 
-    public void draw(Canvas canvas, float x, float y, float heroWidth) {
+    public void draw(Canvas canvas, float x, float y, float heroWidth, float scale) {
         if (remainingFrames == 0) return;
 
         float remaining = remainingFrames / (float) DURATION_FRAMES;
@@ -31,19 +31,19 @@ public final class HealingOverlay {
 
         paint.setColor(0xFF39FF9B);
         paint.setAlpha(Math.round(58 * remaining));
-        paint.setStrokeWidth(8f);
+        paint.setStrokeWidth(8f * scale);
         canvas.drawCircle(x, y, radius, paint);
         paint.setAlpha(Math.round(215 * remaining));
-        paint.setStrokeWidth(2.5f);
+        paint.setStrokeWidth(2.5f * scale);
         canvas.drawCircle(x, y, radius, paint);
 
         float lift = heroWidth * 0.34f * progress;
         paint.setColor(0xFFA9FFD0);
         paint.setAlpha(Math.round(245 * remaining));
-        paint.setStrokeWidth(3f);
-        drawCross(canvas, x - heroWidth * 0.46f, y + heroWidth * 0.14f - lift, 7f);
-        drawCross(canvas, x + heroWidth * 0.46f, y - heroWidth * 0.03f - lift, 6f);
-        drawCross(canvas, x + heroWidth * 0.10f, y - heroWidth * 0.41f - lift, 5f);
+        paint.setStrokeWidth(3f * scale);
+        drawCross(canvas, x - heroWidth * 0.46f, y + heroWidth * 0.14f - lift, 7f * scale);
+        drawCross(canvas, x + heroWidth * 0.46f, y - heroWidth * 0.03f - lift, 6f * scale);
+        drawCross(canvas, x + heroWidth * 0.10f, y - heroWidth * 0.41f - lift, 5f * scale);
     }
 
     private void drawCross(Canvas canvas, float x, float y, float halfLength) {

@@ -32,20 +32,21 @@ public class StraightShoot extends ShootMode {
     @Override
     public List<BaseBullet> shoot() {
         int shootNum = aircraft.getShootNum();
-        int locationX = aircraft.getLocationX();
-        int locationY = aircraft.getLocationY();
+        float locationX = aircraft.getLocationX();
+        float locationY = aircraft.getLocationY();
         int power = aircraft.getPower();
         int baseSpeed = calculateBaseSpeed();
 
         List<BaseBullet> bullets = new LinkedList<>();
 
         // 计算子弹排的总宽度，使子弹以飞机为中心对称分布
-        int totalWidth = (shootNum - 1) * BULLET_GAP;
-        int startX = locationX - totalWidth / 2;
+        float bulletGap = BULLET_GAP * aircraft.getPixelScale();
+        float totalWidth = (shootNum - 1) * bulletGap;
+        float startX = locationX - totalWidth / 2f;
 
         // 创建每颗子弹，水平速度为0，垂直向下或向上飞行
         for (int i = 0; i < shootNum; i++) {
-            int bulletX = startX + i * BULLET_GAP;
+            float bulletX = startX + i * bulletGap;
             bullets.add(createBullet(bulletX, locationY, 0, baseSpeed, power));
         }
 

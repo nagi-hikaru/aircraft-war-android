@@ -21,7 +21,7 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
     protected int maxHp;
     protected int hp;
 
-    public AbstractAircraft(int locationX, int locationY, int speedX, int speedY, int hp,
+    public AbstractAircraft(float locationX, float locationY, int speedX, int speedY, int hp,
                             int shootNum, int power, int direction) {
         super(locationX, locationY, speedX, speedY);
         this.hp = hp;

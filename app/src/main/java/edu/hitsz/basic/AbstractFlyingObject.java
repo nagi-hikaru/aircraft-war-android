@@ -12,22 +12,17 @@ import java.util.Timer;
  */
 public abstract class AbstractFlyingObject {
 
-    //locationX,locationY为图片中心位置坐标
-    protected int locationX;
-    protected int locationY;
+    // 图片中心在游戏画布上的像素位置
+    protected float locationX;
+    protected float locationY;
 
-    // x,y轴移动速度
+    // 基础速度用于难度配置和弹道计算，每帧按屏幕比例换算为像素位移。
     protected int speedX;
     protected int speedY;
+    private float pixelScale = 1f;
 
     //图片, null 表示未设置
     protected Bitmap image = null;
-
-    //x 轴长度，根据图片尺寸获得, -1 表示未设置
-    protected int width = -1;
-
-    //y 轴长度，根据图片尺寸获得, -1 表示未设置
-    protected int height = -1;
 
     //有效（生存）标记，标记为 false的对象会在下次刷新时清除
     protected boolean isValid = true;
@@ -35,7 +30,7 @@ public abstract class AbstractFlyingObject {
     //freeze timer
     protected Timer freezeTimer;
 
-    public AbstractFlyingObject(int locationX, int locationY, int speedX, int speedY) {
+    public AbstractFlyingObject(float locationX, float locationY, int speedX, int speedY) {
         this.locationX = locationX;
         this.locationY = locationY;
         this.speedX = speedX;
@@ -48,19 +43,22 @@ public abstract class AbstractFlyingObject {
      * 若飞行对象触碰到横向边界，横向速度反向
      */
     public void forward(float fieldWidth, float fieldHeight) {
-        locationX += speedX;
-        locationY += speedY;
-        int maxX = (int) fieldWidth;
+        advancePosition();
         if (locationX <= 0) {
             locationX = 0;
             speedX = Math.abs(speedX);
-        } else if (locationX >= maxX) {
-            locationX = maxX;
+        } else if (locationX >= fieldWidth) {
+            locationX = fieldWidth;
             speedX = -Math.abs(speedX);
         }
         if (locationY >= fieldHeight) {
             vanish();
         }
+    }
+
+    protected final void advancePosition() {
+        locationX += speedX * pixelScale;
+        locationY += speedY * pixelScale;
     }
 
     /**
@@ -83,29 +81,23 @@ public abstract class AbstractFlyingObject {
         int factor = this instanceof AbstractAircraft ? 2 : 1; //我方
         int fFactor = flyingObject instanceof AbstractAircraft ? 2 : 1;//对方
 
-        //对方坐标、宽度、高度
-        int x = flyingObject.getLocationX();
-        int y = flyingObject.getLocationY();
-        int fWidth = flyingObject.getWidth();
-        int fHeight = flyingObject.getHeight();
-
-        return x + (fWidth+this.getWidth())/2 > locationX
-                && x - (fWidth+this.getWidth())/2 < locationX
-                && y + ( fHeight/fFactor+this.getHeight()/factor )/2 > locationY
-                && y - ( fHeight/fFactor+this.getHeight()/factor )/2 < locationY;
+        float halfWidth = (flyingObject.getWidth() + getWidth()) / 2f;
+        float halfHeight = (flyingObject.getHeight() / fFactor + getHeight() / factor) / 2f;
+        return Math.abs(flyingObject.getLocationX() - locationX) < halfWidth
+                && Math.abs(flyingObject.getLocationY() - locationY) < halfHeight;
     }
 
-    public int getLocationX() {
+    public float getLocationX() {
         return locationX;
     }
 
-    public int getLocationY() {
+    public float getLocationY() {
         return locationY;
     }
 
     public void setLocation(double locationX, double locationY){
-        this.locationX = (int) locationX;
-        this.locationY = (int) locationY;
+        this.locationX = (float) locationX;
+        this.locationY = (float) locationY;
     }
 
     public void setSpeedX(int speedX) {
@@ -129,20 +121,20 @@ public abstract class AbstractFlyingObject {
         return image;
     }
 
-    public int getWidth() {
-        if (width == -1){
-            // 若未设置，则查询图片宽度并设置
-            width = ImageManager.get(this).getWidth();
-        }
-        return width;
+    public final void setPixelScale(float pixelScale) {
+        this.pixelScale = pixelScale;
     }
 
-    public int getHeight() {
-        if (height == -1){
-            // 若未设置，则查询图片高度并设置
-            height = ImageManager.get(this).getHeight();
-        }
-        return height;
+    public final float getPixelScale() {
+        return pixelScale;
+    }
+
+    public float getWidth() {
+        return getImage().getWidth() * pixelScale;
+    }
+
+    public float getHeight() {
+        return getImage().getHeight() * pixelScale;
     }
 
 

@@ -33,8 +33,8 @@ public class SpreadShoot extends ShootMode {
     @Override
     public List<BaseBullet> shoot() {
         int shootNum = isHero ? HERO_SPREAD_BULLET_COUNT : aircraft.getShootNum();
-        int locationX = aircraft.getLocationX();
-        int locationY = aircraft.getLocationY();
+        float locationX = aircraft.getLocationX();
+        float locationY = aircraft.getLocationY();
         int power = aircraft.getPower();
         int baseSpeed = calculateBaseSpeed();
 

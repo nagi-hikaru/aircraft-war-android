@@ -11,7 +11,7 @@ public abstract class SubjectProp extends AbstractProp {
 
     protected static List<AbstractFlyingObject> observers = new ArrayList<>();
 
-    public SubjectProp(int locationX, int locationY, int speedX, int speedY) {
+    public SubjectProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

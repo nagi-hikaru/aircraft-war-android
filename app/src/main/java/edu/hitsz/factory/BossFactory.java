@@ -33,15 +33,17 @@ public class BossFactory extends EnemyFactory {
      * @return 创建的Boss敌机对象
      */
     @Override
-    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
+    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight, float pixelScale) {
         // 播放Boss音乐
         // 累加Boss计数器
         num++;
         // 计算当前Boss的生命值（基础生命值 + 计数器 * 增长因子）
         int currHp = hp + num * hpIncreaseFactor;
         System.out.println("Boss HP: " + currHp);
-        return new BossEnemy(spawnX(fieldWidth, ImageManager.BOSS_ENEMY_IMAGE.getWidth())
+        BossEnemy boss = new BossEnemy(spawnX(fieldWidth, ImageManager.BOSS_ENEMY_IMAGE.getWidth() * pixelScale)
                 , spawnY(fieldHeight)
                 , speedX, speedY, currHp, shootNum, power, direction, score);
+        boss.setPixelScale(pixelScale);
+        return boss;
     }
 }

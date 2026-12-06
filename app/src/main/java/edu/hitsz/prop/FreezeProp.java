@@ -5,7 +5,7 @@ import edu.hitsz.basic.AbstractFlyingObject;
 //DONE: 冻结道具
 public class FreezeProp extends SubjectProp {
 
-    public FreezeProp(int locationX, int locationY, int speedX, int speedY) {
+    public FreezeProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

@@ -37,13 +37,14 @@ public class PropFactory {
         if (aircraft == null || !aircraft.notValid()) {
             return props;
         }
-        int locationX = aircraft.getLocationX();
-        int locationY = aircraft.getLocationY();
+        float locationX = aircraft.getLocationX();
+        float locationY = aircraft.getLocationY();
+        float pixelScale = aircraft.getPixelScale();
         if (aircraft instanceof MobEnemy) {
             return props;
         } else if (aircraft instanceof BossEnemy) {
             for (int i = 0; i < 3; i++) {
-                props.add(randomProp(bossProps, locationX+30*(i-1), locationY));
+                props.add(randomProp(bossProps, locationX + 30f * pixelScale * (i - 1), locationY));
             }
         } else if (random.nextBoolean()) {
             switch (aircraft.getClass().getSimpleName()) {
@@ -59,6 +60,9 @@ public class PropFactory {
                 default:
             }
         }
+        for (AbstractProp prop : props) {
+            prop.setPixelScale(pixelScale);
+        }
         return props;
     }
 
@@ -70,7 +74,7 @@ public class PropFactory {
      * @param locationY 道具的Y坐标位置
      * @return 随机选择的道具实例
      */
-    private static AbstractProp randomProp(String[] props, int locationX, int locationY) {
+    private static AbstractProp randomProp(String[] props, float locationX, float locationY) {
         int dex = random.nextInt(props.length);
         return getProp(props[dex], locationX, locationY);
     }
@@ -83,7 +87,7 @@ public class PropFactory {
      * @param locationY 道具的Y坐标
      * @return 对应的道具实例，如果类型无效则返回null
      */
-    private static AbstractProp getProp(String type, int locationX, int locationY) {
+    private static AbstractProp getProp(String type, float locationX, float locationY) {
         switch (type) {
             case "Blood":
                 return new BloodProp(locationX, locationY, 0, speedY);

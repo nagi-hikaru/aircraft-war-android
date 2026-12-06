@@ -6,11 +6,11 @@ package edu.hitsz.bullet;
  */
 public class HeroBullet extends BaseBullet {
 
-    public HeroBullet(int locationX, int locationY, int speedX, int speedY, int power) {
+    public HeroBullet(float locationX, float locationY, int speedX, int speedY, int power) {
         super(locationX, locationY, speedX, speedY, power);
     }
 
-    public HeroBullet(int locationX, int locationY, int speedX, int speedY,
+    public HeroBullet(float locationX, float locationY, int speedX, int speedY,
                       int power, BulletStyle style) {
         super(locationX, locationY, speedX, speedY, power, style);
     }

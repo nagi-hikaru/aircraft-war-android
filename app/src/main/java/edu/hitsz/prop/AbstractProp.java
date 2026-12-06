@@ -5,7 +5,7 @@ import edu.hitsz.basic.AbstractFlyingObject;
 //DONE: 抽象道具类，定义抽象方法activate()
 public abstract class AbstractProp extends AbstractFlyingObject {
 
-    public AbstractProp(int locationX, int locationY, int speedX, int speedY) {
+    public AbstractProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

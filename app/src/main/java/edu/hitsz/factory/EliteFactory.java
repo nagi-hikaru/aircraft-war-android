@@ -33,13 +33,14 @@ public class EliteFactory extends EnemyFactory {
      * @return 创建的精英敌机对象
      */
     @Override
-    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
-        AbstractEnemy eliteEnemy = new EliteEnemy(spawnX(fieldWidth, ImageManager.Elite_ENEMY_IMAGE.getWidth())
+    public AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight, float pixelScale) {
+        AbstractEnemy eliteEnemy = new EliteEnemy(spawnX(fieldWidth, ImageManager.Elite_ENEMY_IMAGE.getWidth() * pixelScale)
                 , spawnY(fieldHeight)
                 , (int)(speedX * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(speedY * Math.pow(speedIncreaseFactor / 100.0, level))
                 , (int)(hp * Math.pow(hpIncreaseFactor / 100.0,  level))
                 , shootNum, power, direction, score);
+        eliteEnemy.setPixelScale(pixelScale);
         SubjectProp.addObserver(eliteEnemy);
         return eliteEnemy;
     }

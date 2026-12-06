@@ -38,8 +38,8 @@ public class CircleShoot extends ShootMode {
     @Override
     public List<BaseBullet> shoot() {
         int shootNum = isHero ? 25 : aircraft.getShootNum();
-        int locationX = aircraft.getLocationX();
-        int locationY = aircraft.getLocationY();
+        float locationX = aircraft.getLocationX();
+        float locationY = aircraft.getLocationY();
         int power = aircraft.getPower();
         int baseSpeed = calculateBaseSpeed();
 

@@ -8,7 +8,7 @@ public class BloodProp extends AbstractProp {
 
     private static final int INCREASE_HP = PropReader.getValue("increaseHp");
 
-    public BloodProp(int locationX, int locationY, int speedX, int speedY) {
+    public BloodProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

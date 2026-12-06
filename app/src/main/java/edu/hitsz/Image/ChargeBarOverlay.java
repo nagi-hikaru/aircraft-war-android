@@ -18,31 +18,35 @@ public final class ChargeBarOverlay {
         this.shieldLabel = shieldLabel;
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
-        paint.setTextSize(15f);
     }
 
-    public void draw(Canvas canvas, float width, float height, float fraction, boolean shieldActive) {
-        float barWidth = Math.min(width * 0.65f, 290f);
+    public void draw(Canvas canvas, float width, float height, float scale,
+                     float fraction, boolean shieldActive) {
+        float barWidth = Math.min(width * 0.65f, 290f * scale);
         float left = (width - barWidth) / 2f;
         float right = left + barWidth;
-        float bottom = height - BOTTOM_MARGIN;
-        float top = bottom - HEIGHT;
+        float bottom = height - BOTTOM_MARGIN * scale;
+        float top = bottom - HEIGHT * scale;
+        float border = BORDER * scale;
+        float outerRadius = 6f * scale;
+        float innerRadius = 4f * scale;
 
         paint.setColor(0xFFFFF0BC);
-        paint.setShadowLayer(2f, 0f, 1f, 0xE600091A);
-        canvas.drawText(shieldActive ? shieldLabel : chargeLabel, width / 2f, top - 7f, paint);
+        paint.setTextSize(15f * scale);
+        paint.setShadowLayer(2f * scale, 0f, scale, 0xE600091A);
+        canvas.drawText(shieldActive ? shieldLabel : chargeLabel, width / 2f, top - 7f * scale, paint);
         paint.clearShadowLayer();
         paint.setColor(0xFF8F7750);
-        canvas.drawRoundRect(left, top, right, bottom, 6f, 6f, paint);
+        canvas.drawRoundRect(left, top, right, bottom, outerRadius, outerRadius, paint);
         paint.setColor(0xFF19283D);
-        canvas.drawRoundRect(left + BORDER, top + BORDER, right - BORDER,
-                bottom - BORDER, 4f, 4f, paint);
+        canvas.drawRoundRect(left + border, top + border, right - border,
+                bottom - border, innerRadius, innerRadius, paint);
         if (fraction > 0f) {
-            float innerLeft = left + BORDER;
-            float filledWidth = (barWidth - 2 * BORDER) * fraction;
+            float innerLeft = left + border;
+            float filledWidth = (barWidth - 2f * border) * fraction;
             paint.setColor(0xFFFFC65A);
-            canvas.drawRoundRect(innerLeft, top + BORDER, innerLeft + filledWidth,
-                    bottom - BORDER, 4f, 4f, paint);
+            canvas.drawRoundRect(innerLeft, top + border, innerLeft + filledWidth,
+                    bottom - border, innerRadius, innerRadius, paint);
         }
     }
 }

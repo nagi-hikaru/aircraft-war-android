@@ -9,7 +9,7 @@ public class BulletProp extends AbstractProp {
 
     private static final int BULLET_PROP_DURATION = PropReader.getValue("bulletPropDuration");
 
-    public BulletProp(int locationX, int locationY, int speedX, int speedY) {
+    public BulletProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

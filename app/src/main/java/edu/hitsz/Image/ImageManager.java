@@ -14,10 +14,6 @@ import edu.hitsz.bullet.HeroBullet;
 import edu.hitsz.prop.*;
 
 public final class ImageManager {
-    // Minimum logical playfield size, independent of device pixels.
-    public static final int WINDOW_WIDTH = 512;
-    public static final int WINDOW_HEIGHT = 768;
-
     private static final float ENEMY_SPRITE_SCALE = 1.25f;
     private static final float PROP_SPRITE_SCALE = 1.25f;
     private static final Map<Class<?>, Bitmap> IMAGES = new HashMap<>();

@@ -12,11 +12,11 @@ public abstract class BaseBullet extends AbstractFlyingObject {
     private final int power;
     private final BulletStyle style;
 
-    public BaseBullet(int locationX, int locationY, int speedX, int speedY, int power) {
+    public BaseBullet(float locationX, float locationY, int speedX, int speedY, int power) {
         this(locationX, locationY, speedX, speedY, power, BulletStyle.STRAIGHT);
     }
 
-    protected BaseBullet(int locationX, int locationY, int speedX, int speedY,
+    protected BaseBullet(float locationX, float locationY, int speedX, int speedY,
                          int power, BulletStyle style) {
         super(locationX, locationY, speedX, speedY);
         this.power = power;
@@ -25,8 +25,7 @@ public abstract class BaseBullet extends AbstractFlyingObject {
 
     @Override
     public void forward(float fieldWidth, float fieldHeight) {
-        locationX += speedX;
-        locationY += speedY;
+        advancePosition();
         if (locationX <= 0 || locationX >= fieldWidth
                 || locationY <= 0 || locationY >= fieldHeight) {
             vanish();

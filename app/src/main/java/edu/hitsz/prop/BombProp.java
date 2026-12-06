@@ -7,7 +7,7 @@ import java.util.ArrayList;
 //DONE: 炸弹道具
 public class BombProp extends SubjectProp {
 
-    public BombProp(int locationX, int locationY, int speedX, int speedY) {
+    public BombProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
     }
 

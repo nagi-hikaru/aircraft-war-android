@@ -50,12 +50,12 @@ public abstract class ShootMode {
      * @param power     子弹威力
      * @return 创建的子弹对象
      */
-    protected BaseBullet createBullet(int locationX, int locationY, int speedX, int speedY, int power) {
-        if (isHero) {
-            return new HeroBullet(locationX, locationY, speedX, speedY, power, bulletStyle);
-        } else {
-            return new EnemyBullet(locationX, locationY, speedX, speedY, power, bulletStyle);
-        }
+    protected BaseBullet createBullet(float locationX, float locationY, int speedX, int speedY, int power) {
+        BaseBullet bullet = isHero
+                ? new HeroBullet(locationX, locationY, speedX, speedY, power, bulletStyle)
+                : new EnemyBullet(locationX, locationY, speedX, speedY, power, bulletStyle);
+        bullet.setPixelScale(aircraft.getPixelScale());
+        return bullet;
     }
 
     /**
