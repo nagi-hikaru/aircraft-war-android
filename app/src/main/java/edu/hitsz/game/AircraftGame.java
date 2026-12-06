@@ -16,6 +16,8 @@ import android.view.MotionEvent;
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
+import edu.hitsz.Image.FreezeOverlay;
+import edu.hitsz.Image.HealingOverlay;
 import edu.hitsz.Image.ImageManager;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
@@ -61,6 +63,7 @@ public class AircraftGame extends BaseGame {
     private final Paint backgroundPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Matrix backgroundTransform = new Matrix();
     private final FreezeOverlay freezeOverlay;
+    private final HealingOverlay healingOverlay = new HealingOverlay();
     private final Random random = new Random();
     private final List<AbstractEnemy> enemies = new ArrayList<>();
     private final List<BaseBullet> heroBullets = new ArrayList<>();
@@ -224,6 +227,7 @@ public class AircraftGame extends BaseGame {
         if (gameOver) return;
         scrollY = (scrollY + 1) % backgroundPeriod;
         if (heroInvulnerabilityFrames > 0) heroInvulnerabilityFrames--;
+        healingOverlay.update();
 
         PointF target = touchTarget.getAndSet(null);
         if (target != null) {
@@ -351,7 +355,9 @@ public class AircraftGame extends BaseGame {
     private void collectProps() {
         for (AbstractProp prop : props) {
             if (!prop.notValid() && hero.crash(prop)) {
+                int previousHp = hero.getHp();
                 prop.activate();
+                if (hero.getHp() > previousHp) healingOverlay.activate();
                 if (prop instanceof FreezeProp) freezeOverlay.activate();
                 prop.vanish();
                 events.onSupplyCollected(prop instanceof BombProp);
@@ -418,6 +424,7 @@ public class AircraftGame extends BaseGame {
         PointF target = isPaused() || gameOver ? null : touchTarget.get();
         float x = target == null ? hero.getLocationX() : clampHeroX(target.x / frame.scale, frame);
         float y = target == null ? hero.getLocationY() : clampHeroY(target.y / frame.scale, frame);
+        healingOverlay.draw(canvas, x, y, hero.getWidth());
         int previousAlpha = paint.getAlpha();
         int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - heroInvulnerabilityFrames;
         if (heroInvulnerabilityFrames > 0 && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
