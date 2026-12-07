@@ -1,0 +1,10 @@
+# 服务器 IP 地址
+host: "0.0.0.0"
+
+# 联机服务 socket 端口
+match_port: 8888
+# 云排行榜服务 http 端口
+rank_port: 8080
+
+# 日志等级
+log_level: debug
