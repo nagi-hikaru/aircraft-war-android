@@ -57,4 +57,21 @@
             android:scaleType="centerInside"
             android:src="@drawable/ic_game_pause" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/game_opponent_score"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="64dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/game_control_background"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:maxWidth="180dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:textColor="#F3FAFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
 </FrameLayout>

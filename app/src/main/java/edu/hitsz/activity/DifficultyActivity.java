@@ -2,6 +2,7 @@ package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -18,9 +19,12 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -28,8 +32,12 @@ import android.widget.ImageView;
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 import edu.hitsz.music.GameAudioSettings;
+import edu.hitsz.network.match.MatchClient;
 
 public class DifficultyActivity extends Activity {
+    private static final String ONLINE_MODE = "online_mode";
+    private static final String PLAYER_NAME = "player_name";
+    private static final String SERVER_URL = "server_url";
     private static final int[] DIFFICULTY_OUTLINE = {
             0, 48, 9, 1, 23, 1, 25, 7, 92, 7, 100, 48, 92, 99, 9, 99
     };
@@ -37,12 +45,22 @@ public class DifficultyActivity extends Activity {
             22, 2, 80, 2, 99, 23, 99, 72, 80, 94, 20, 94, 2, 72, 2, 23
     };
     private ImageButton audioButton;
+    private boolean online;
+    private GameDialog joinDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         setContentView(R.layout.activity_difficulty);
+
+        online = savedInstanceState != null && savedInstanceState.getBoolean(ONLINE_MODE);
+        Button modeButton = findViewById(R.id.button_difficulty_mode);
+        modeButton.setText(online ? R.string.match_mode_online : R.string.match_mode_local);
+        modeButton.setOnClickListener(view -> {
+            online = !online;
+            modeButton.setText(online ? R.string.match_mode_online : R.string.match_mode_local);
+        });
 
         View menu = findViewById(R.id.difficulty_root);
         menu.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -102,6 +120,7 @@ public class DifficultyActivity extends Activity {
             placeButton(R.id.button_medium, x, y, scaleX, scaleY, 91, 719, 855, 883);
             placeButton(R.id.button_hell, x, y, scaleX, scaleY, 90, 900, 856, 1064);
             placeButton(R.id.button_difficulty_back, x, y, scaleX, scaleY, 20, 1555, 203, 1645);
+            placeButton(R.id.button_difficulty_mode, x, y, scaleX, scaleY, 279, 1110, 662, 1220);
         });
 
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
@@ -114,6 +133,18 @@ public class DifficultyActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshAudioButton();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(ONLINE_MODE, online);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (joinDialog != null) joinDialog.dismiss();
+        super.onDestroy();
     }
 
     private void refreshAudioButton() {
@@ -168,6 +199,38 @@ public class DifficultyActivity extends Activity {
     private void startGame(Difficulty difficulty) {
         Intent intent = new Intent(this, GameActivity.class);
         intent.putExtra(Difficulty.EXTRA, difficulty.key);
-        startActivity(intent);
+        if (online) showJoinDialog(intent);
+        else startActivity(intent);
+    }
+
+    private void showJoinDialog(Intent gameIntent) {
+        if (joinDialog != null) return;
+        SharedPreferences preferences = getSharedPreferences("match", MODE_PRIVATE);
+        GameDialog dialog = new GameDialog(this, R.string.match_wait_title,
+                R.string.dialog_cancel, R.string.match_join);
+        joinDialog = dialog;
+        dialog.setOnDismissListener(ignored -> joinDialog = null);
+        EditText name = dialog.showPlayerNameInput();
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
+        name.setText(preferences.getString(PLAYER_NAME, ""));
+        EditText address = dialog.showServerUrlInput();
+        address.setText(preferences.getString(SERVER_URL, getString(R.string.match_default_url)));
+        dialog.primary.setOnClickListener(view -> {
+            String playerName = name.getText().toString().trim();
+            String url = address.getText().toString().trim();
+            if (playerName.isEmpty()) {
+                name.setError(getString(R.string.rank_name_required));
+                return;
+            }
+            if (!MatchClient.isValidUrl(url)) {
+                address.setError(getString(R.string.match_url_invalid));
+                return;
+            }
+            preferences.edit().putString(PLAYER_NAME, playerName).putString(SERVER_URL, url).apply();
+            dialog.dismiss();
+            startActivity(gameIntent.putExtra(GameActivity.EXTRA_MATCH_URL, url)
+                    .putExtra(GameActivity.EXTRA_MATCH_NAME, playerName));
+        });
+        dialog.show();
     }
 }

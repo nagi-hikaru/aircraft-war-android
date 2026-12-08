@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_mode_local">当前模式：单机</string>
+    <string name="match_mode_online">当前模式：联机</string>
+    <string name="match_join">开始匹配</string>
+    <string name="match_server_url">WebSocket 服务地址</string>
+    <string name="match_default_url" translatable="false">ws://10.0.2.2:8888/ws</string>
+    <string name="match_url_invalid">请输入有效的 ws:// 或 wss:// 地址</string>
+    <string name="match_wait_title">联机匹配</string>
+    <string name="match_connecting">正在连接服务器…</string>
+    <string name="match_waiting">正在等待同难度的对手…</string>
+    <string name="match_cancel">取消匹配</string>
+    <string name="match_leave">退出对局</string>
+    <string name="match_wait_result">等待对手结束</string>
+    <string name="match_wait_result_message">本局得分：%1$d\n你仍可查看对手的实时分数。</string>
+    <string name="match_opponent_score">对手 %1$s：%2$d</string>
+    <string name="match_win">联机胜利</string>
+    <string name="match_loss">联机失败</string>
+    <string name="match_draw">联机平局</string>
+    <string name="match_result_scores">我的分数：%1$d\n%2$s：%3$d</string>
+    <string name="match_interrupted">联机已结束</string>
+    <string name="match_opponent_left">对手已离开对局。</string>
+    <string name="match_connection_lost">与服务器的连接已断开。</string>
+    <string name="match_connection_failed">无法连接联机服务器，请检查服务地址后重试。</string>
+    <string name="match_left_in_background">游戏已离开前台，本次联机已结束。</string>
+    <string name="match_retry">重新匹配</string>
+    <string name="match_back">返回难度选择</string>
+</resources>

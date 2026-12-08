@@ -56,5 +56,18 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:contentDescription="@string/return_to_menu" />
+
+        <Button
+            android:id="@+id/button_difficulty_mode"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@drawable/game_dialog_action"
+            android:gravity="center"
+            android:padding="0dp"
+            android:text="@string/match_mode_local"
+            android:textAllCaps="false"
+            android:textColor="@color/game_dialog_action_text"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </FrameLayout>
 </FrameLayout>

@@ -13,6 +13,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.UUID;
@@ -21,13 +22,17 @@ import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.music.MyMediaPlayer;
 import edu.hitsz.music.MySoundPool;
+import edu.hitsz.network.match.MatchClient;
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.game.AircraftGame;
 import edu.hitsz.game.Difficulty;
 
-public class GameActivity extends Activity implements AircraftGame.GameEvents {
+public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
+    static final String EXTRA_MATCH_URL = "match_url";
+    static final String EXTRA_MATCH_NAME = "match_name";
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final String rankId = UUID.randomUUID().toString();
     private MyMediaPlayer music;
@@ -45,6 +50,13 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private GameDialog saveDialog;
     private long finishedAt;
     private String savedPlayerName;
+    private String matchUrl;
+    private MatchClient matchClient;
+    private GameDialog matchDialog;
+    private TextView opponentScoreView;
+    private String opponentName;
+    private int matchEndTitle;
+    private String matchEndMessage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +66,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         View root = findViewById(R.id.game_root);
         FrameLayout gameContainer = findViewById(R.id.game_surface_container);
         difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
+        matchUrl = getIntent().getStringExtra(EXTRA_MATCH_URL);
         String mode = difficulty.key;
         audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this, difficulty);
@@ -75,6 +88,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         audioButton = findViewById(R.id.button_game_audio);
         pauseButton = findViewById(R.id.button_game_pause);
         pauseMessage = findViewById(R.id.game_paused_message);
+        opponentScoreView = findViewById(R.id.game_opponent_score);
+        if (matchUrl != null) pauseButton.setVisibility(View.GONE);
         audioButton.setOnClickListener(view -> {
             audioEnabled = !audioEnabled;
             GameAudioSettings.setEnabled(this, audioEnabled);
@@ -95,7 +110,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
         super.onStart();
         visible = true;
         applyImmersiveMode();
-        if (savedPlayerName != null) {
+        if (matchUrl != null) {
+            if (matchEndTitle != 0) showMatchEnd();
+            else if (matchClient == null) startMatching();
+        } else if (savedPlayerName != null) {
             openRanking();
         } else if (finalScore != null) {
             showResult();
@@ -113,7 +131,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     private void applyImmersiveMode() {
         WindowInsetsController controller = getWindow().getInsetsController();
         if (controller == null) return;
-        if (finalScore != null) {
+        if (finalScore != null || matchEndTitle != 0) {
             controller.show(WindowInsets.Type.systemBars());
         } else {
             controller.setSystemBarsBehavior(
@@ -133,7 +151,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     }
 
     private boolean canPlayGame() {
-        return visible && !paused && finalScore == null;
+        return visible && !paused && finalScore == null
+                && (matchUrl == null || opponentName != null && matchEndTitle == 0);
     }
 
     private void updatePlayback() {
@@ -151,12 +170,19 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     @Override
     protected void onStop() {
         visible = false;
-        updatePlayback();
+        if (matchClient != null && !isFinishing()) {
+            endMatch(R.string.match_interrupted, getString(R.string.match_left_in_background));
+        } else {
+            closeMatch();
+            updatePlayback();
+        }
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        closeMatch();
+        dismissMatchDialog();
         mainHandler.removeCallbacksAndMessages(null);
         if (music != null) {
             music.release();
@@ -193,6 +219,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
     }
 
     @Override
+    public void onScoreChanged(int score) {
+        if (matchUrl == null) return;
+        mainHandler.post(() -> {
+            if (matchClient != null && finalScore == null) matchClient.sendScore(score);
+        });
+    }
+
+    @Override
     public void onGameOver(int score) {
         mainHandler.post(() -> {
             if (isFinishing() || isDestroyed() || finalScore != null) return;
@@ -201,8 +235,110 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents {
             applyImmersiveMode();
             updateControls();
             updatePlayback();
-            showResult();
+            if (matchUrl == null) {
+                showResult();
+            } else if (matchClient != null) {
+                matchClient.sendDeath(score);
+                if (matchClient != null) {
+                    if (audioEnabled && effects != null) effects.playGameOver();
+                    showMatchStatus(R.string.match_wait_result,
+                            getString(R.string.match_wait_result_message, score), R.string.match_leave);
+                }
+            }
         });
+    }
+
+    private void startMatching() {
+        showMatchStatus(R.string.match_wait_title,
+                getString(R.string.match_connecting), R.string.match_cancel);
+        matchClient = new MatchClient(this);
+        matchClient.join(matchUrl, getIntent().getStringExtra(EXTRA_MATCH_NAME), difficulty.key);
+    }
+
+    @Override
+    public void onWaiting() {
+        if (matchDialog != null) matchDialog.setMessage(getString(R.string.match_waiting));
+    }
+
+    @Override
+    public void onMatchStarted(String name) {
+        if (isFinishing()) return;
+        opponentName = name;
+        dismissMatchDialog();
+        onOpponentScore(0);
+        applyImmersiveMode();
+        updatePlayback();
+    }
+
+    @Override
+    public void onOpponentScore(int score) {
+        opponentScoreView.setText(getString(R.string.match_opponent_score, opponentName, score));
+        opponentScoreView.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void onMatchResult(int score, int opponentScore, MatchClient.Outcome outcome) {
+        finalScore = score;
+        onOpponentScore(opponentScore);
+        int title;
+        switch (outcome) {
+            case WIN: title = R.string.match_win; break;
+            case LOSS: title = R.string.match_loss; break;
+            default: title = R.string.match_draw; break;
+        }
+        endMatch(title, getString(R.string.match_result_scores, score, opponentName, opponentScore));
+    }
+
+    @Override
+    public void onMatchDisconnected(boolean opponentLeft) {
+        int message = opponentLeft ? R.string.match_opponent_left : opponentName == null
+                ? R.string.match_connection_failed : R.string.match_connection_lost;
+        endMatch(R.string.match_interrupted, getString(message));
+    }
+
+    private void showMatchStatus(int title, String message, int cancelLabel) {
+        dismissMatchDialog();
+        matchDialog = new GameDialog(this, title, cancelLabel, R.string.match_join);
+        matchDialog.primary.setVisibility(View.GONE);
+        matchDialog.secondary.setOnClickListener(view -> finish());
+        matchDialog.setOnCancelListener(dialog -> finish());
+        matchDialog.setMessage(message);
+        matchDialog.show();
+        if (title == R.string.match_wait_result && matchDialog.getWindow() != null) {
+            matchDialog.getWindow().setDimAmount(.25f);
+        }
+    }
+
+    private void endMatch(int title, String message) {
+        closeMatch();
+        dismissMatchDialog();
+        matchEndTitle = title;
+        matchEndMessage = message;
+        applyImmersiveMode();
+        updatePlayback();
+        showMatchEnd();
+    }
+
+    private void showMatchEnd() {
+        if (!visible || isFinishing() || matchDialog != null) return;
+        matchDialog = new GameDialog(this, matchEndTitle, R.string.match_back, R.string.match_retry);
+        matchDialog.setMessage(matchEndMessage);
+        matchDialog.secondary.setOnClickListener(view -> finish());
+        matchDialog.primary.setOnClickListener(view -> recreate());
+        matchDialog.setOnCancelListener(dialog -> finish());
+        matchDialog.show();
+    }
+
+    private void closeMatch() {
+        if (matchClient == null) return;
+        matchClient.close();
+        matchClient = null;
+    }
+
+    private void dismissMatchDialog() {
+        if (matchDialog == null) return;
+        matchDialog.dismiss();
+        matchDialog = null;
     }
 
     private void showResult() {

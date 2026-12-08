@@ -54,6 +54,7 @@ public class AircraftGame extends BaseGame {
         void onBossChanged(boolean active);
         void onBulletHit();
         void onSupplyCollected(boolean bomb);
+        void onScoreChanged(int score);
         void onGameOver(int score);
     }
 
@@ -238,6 +239,7 @@ public class AircraftGame extends BaseGame {
     @Override
     protected void updateGame(Playfield frame) {
         if (gameOver) return;
+        int previousScore = score;
         scrollY = (scrollY + frame.pixelScale) % backgroundPeriod;
         if (heroInvulnerabilityFrames > 0) heroInvulnerabilityFrames--;
         healingOverlay.update();
@@ -278,6 +280,7 @@ public class AircraftGame extends BaseGame {
         heroBullets.removeIf(AbstractFlyingObject::notValid);
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
         props.removeIf(AbstractFlyingObject::notValid);
+        if (score != previousScore) events.onScoreChanged(score);
         if (hero.getHp() <= 0) {
             gameOver = true;
             events.onGameOver(score);
