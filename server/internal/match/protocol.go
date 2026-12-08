@@ -1,0 +1,31 @@
+package match
+
+type matchRequest struct {
+	Type       string `json:"type"`
+	Name       string `json:"name"`
+	Difficulty string `json:"difficulty"`
+	MatchID    string `json:"matchId"`
+	Score      *int   `json:"score"`
+}
+
+type matchMessage struct {
+	Type     string      `json:"type"`
+	Code     string      `json:"code,omitempty"`
+	MatchID  string      `json:"matchId,omitempty"`
+	PlayerID string      `json:"playerId,omitempty"`
+	Opponent *playerInfo `json:"opponent,omitempty"`
+	Score    *int        `json:"score,omitempty"`
+	Reason   string      `json:"reason,omitempty"`
+}
+
+type playerInfo struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type matchResult struct {
+	Type     string         `json:"type"`
+	MatchID  string         `json:"matchId"`
+	Scores   map[string]int `json:"scores"`
+	WinnerID *string        `json:"winnerId"`
+}

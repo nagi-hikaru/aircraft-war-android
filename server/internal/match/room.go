@@ -1,0 +1,182 @@
+package match
+
+import (
+	"context"
+	"crypto/rand"
+	"strings"
+	"sync"
+)
+
+type matchClient struct {
+	ctx      context.Context
+	cancel   context.CancelFunc
+	outgoing chan any
+
+	// 以下字段与房间状态由 matchmaker.mu 保护。
+	waitingDifficulty string
+	waitingName       string
+	room              *room
+	playerIndex       int
+}
+
+func (client *matchClient) send(message any) {
+	select {
+	case <-client.ctx.Done():
+		return
+	case client.outgoing <- message:
+	default:
+		// 慢客户端断开后走统一的掉线流程。
+		client.cancel()
+	}
+}
+
+func (client *matchClient) sendError(code string) {
+	client.send(matchMessage{Type: "ERROR", Code: code})
+}
+
+type roomPlayer struct {
+	client *matchClient
+	info   playerInfo
+	score  int
+	dead   bool
+}
+
+type room struct {
+	id      string
+	players [2]roomPlayer
+}
+
+type matchmaker struct {
+	mu      sync.Mutex
+	waiting map[string]*matchClient
+}
+
+func newMatchmaker() *matchmaker {
+	return &matchmaker{waiting: make(map[string]*matchClient)}
+}
+
+func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
+	rooms.mu.Lock()
+	defer rooms.mu.Unlock()
+	if client.ctx.Err() != nil {
+		return
+	}
+
+	switch request.Type {
+	case "PING":
+		client.send(matchMessage{Type: "PONG"})
+	case "JOIN":
+		rooms.join(client, strings.TrimSpace(request.Name), request.Difficulty)
+	case "SCORE", "DEAD":
+		if client.room == nil || client.room.id != request.MatchID {
+			client.sendError("invalid_match")
+			return
+		}
+		client.room.updateScore(client.playerIndex, request.Score, request.Type == "DEAD")
+	default:
+		client.sendError("unsupported_type")
+	}
+}
+
+func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
+	if client.room != nil || client.waitingDifficulty != "" {
+		client.sendError("already_joined")
+		return
+	}
+	if name == "" || (difficulty != "easy" && difficulty != "medium" && difficulty != "hell") {
+		client.sendError("invalid_join")
+		return
+	}
+
+	opponent := rooms.waiting[difficulty]
+	if opponent == nil || opponent.ctx.Err() != nil {
+		rooms.waiting[difficulty] = client
+		client.waitingDifficulty = difficulty
+		client.waitingName = name
+		client.send(matchMessage{Type: "WAITING"})
+		return
+	}
+	delete(rooms.waiting, difficulty)
+	game := &room{
+		id: rand.Text(),
+		players: [2]roomPlayer{
+			{client: opponent, info: playerInfo{ID: "p1", Name: opponent.waitingName}},
+			{client: client, info: playerInfo{ID: "p2", Name: name}},
+		},
+	}
+	opponent.waitingDifficulty = ""
+	opponent.waitingName = ""
+	for index, player := range game.players {
+		player.client.room = game
+		player.client.playerIndex = index
+		player.client.send(matchMessage{
+			Type:     "START",
+			MatchID:  game.id,
+			PlayerID: player.info.ID,
+			Opponent: &game.players[1-index].info,
+		})
+	}
+}
+
+func (game *room) updateScore(index int, score *int, dead bool) {
+	player := &game.players[index]
+	if player.dead {
+		return
+	}
+	if score == nil || *score < player.score {
+		player.client.sendError("invalid_score")
+		return
+	}
+
+	changed := *score != player.score
+	player.score = *score
+	player.dead = dead
+	opponent := &game.players[1-index]
+	if player.dead && opponent.dead {
+		game.finish()
+	} else if changed {
+		opponent.client.send(matchMessage{Type: "SCORE", MatchID: game.id, PlayerID: player.info.ID, Score: score})
+	}
+}
+
+func (game *room) finish() {
+	first, second := game.players[0], game.players[1]
+	result := matchResult{
+		Type:    "RESULT",
+		MatchID: game.id,
+		Scores:  map[string]int{first.info.ID: first.score, second.info.ID: second.score},
+	}
+	switch {
+	case first.score > second.score:
+		result.WinnerID = &first.info.ID
+	case second.score > first.score:
+		result.WinnerID = &second.info.ID
+	}
+	for _, player := range game.players {
+		player.client.send(result)
+	}
+	game.release()
+}
+
+func (game *room) release() {
+	for _, player := range game.players {
+		player.client.room = nil
+	}
+}
+
+func (rooms *matchmaker) disconnect(client *matchClient) {
+	rooms.mu.Lock()
+	defer rooms.mu.Unlock()
+
+	if difficulty := client.waitingDifficulty; rooms.waiting[difficulty] == client {
+		delete(rooms.waiting, difficulty)
+	}
+	if game := client.room; game != nil {
+		game.players[1-client.playerIndex].client.send(matchMessage{
+			Type:    "MATCH_ABORTED",
+			MatchID: game.id,
+			Reason:  "opponent_disconnected",
+		})
+		game.release()
+	}
+}
