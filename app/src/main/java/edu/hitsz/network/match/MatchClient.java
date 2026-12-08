@@ -6,6 +6,9 @@ import android.os.Looper;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
@@ -19,19 +22,21 @@ public final class MatchClient implements AutoCloseable {
     public enum Outcome { WIN, LOSS, DRAW }
 
     public interface Listener {
-        void onWaiting();
+        default void onWaiting() {}
         void onMatchStarted(String opponentName);
-        void onOpponentScore(int score);
-        void onMatchResult(int score, int opponentScore, Outcome outcome);
+        default void onOpponentScore(int score) {}
+        default void onMatchResult(int score, int opponentScore, Outcome outcome) {}
         void onMatchDisconnected(boolean opponentLeft);
     }
 
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .pingInterval(20, TimeUnit.SECONDS)
             .build();
+    private static final Map<String, MatchClient> PENDING_HANDOFFS = new HashMap<>();
+    private static final long HANDOFF_TIMEOUT_MS = 10_000L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Listener listener;
+    private Listener listener;
     private WebSocket socket;
     private boolean connected;
     private boolean closed;
@@ -39,9 +44,35 @@ public final class MatchClient implements AutoCloseable {
     private String matchId;
     private String playerId;
     private String opponentId;
+    private String opponentName;
+    private int opponentScore;
+    private boolean opponentLeft;
 
     public MatchClient(Listener listener) {
         this.listener = listener;
+    }
+
+    // Keep the same socket while Android starts the game activity.
+    public String prepareHandoff() {
+        String token = UUID.randomUUID().toString();
+        listener = null;
+        PENDING_HANDOFFS.put(token, this);
+        mainHandler.postDelayed(() -> {
+            MatchClient pending = PENDING_HANDOFFS.remove(token);
+            if (pending != null) pending.close();
+        }, HANDOFF_TIMEOUT_MS);
+        return token;
+    }
+
+    public static MatchClient takeHandoff(String token) {
+        return PENDING_HANDOFFS.remove(token);
+    }
+
+    public void attachToMatch(Listener listener) {
+        this.listener = listener;
+        listener.onMatchStarted(opponentName);
+        if (closed) listener.onMatchDisconnected(opponentLeft);
+        else listener.onOpponentScore(opponentScore);
     }
 
     public static boolean isValidUrl(String url) {
@@ -117,7 +148,7 @@ public final class MatchClient implements AutoCloseable {
             JSONObject fields = message.fields;
             switch (message.type) {
                 case MatchMessage.WAITING:
-                    if (matchId == null) listener.onWaiting();
+                    if (matchId == null && listener != null) listener.onWaiting();
                     break;
                 case MatchMessage.START:
                     if (matchId != null) break;
@@ -125,11 +156,13 @@ public final class MatchClient implements AutoCloseable {
                     matchId = fields.getString("matchId");
                     playerId = fields.getString("playerId");
                     opponentId = opponent.getString("id");
-                    listener.onMatchStarted(opponent.getString("name"));
+                    opponentName = opponent.getString("name");
+                    if (listener != null) listener.onMatchStarted(opponentName);
                     break;
                 case MatchMessage.SCORE:
                     if (matches(fields) && opponentId.equals(fields.getString("playerId"))) {
-                        listener.onOpponentScore(fields.getInt("score"));
+                        opponentScore = fields.getInt("score");
+                        if (listener != null) listener.onOpponentScore(opponentScore);
                     }
                     break;
                 case MatchMessage.RESULT:
@@ -138,9 +171,10 @@ public final class MatchClient implements AutoCloseable {
                     Outcome outcome = fields.isNull("winnerId") ? Outcome.DRAW
                             : playerId.equals(fields.getString("winnerId")) ? Outcome.WIN : Outcome.LOSS;
                     int score = scores.getInt(playerId);
-                    int opponentScore = scores.getInt(opponentId);
+                    opponentScore = scores.getInt(opponentId);
+                    Listener receiver = listener;
                     close();
-                    listener.onMatchResult(score, opponentScore, outcome);
+                    if (receiver != null) receiver.onMatchResult(score, opponentScore, outcome);
                     break;
                 case MatchMessage.MATCH_ABORTED:
                     if (matches(fields)) disconnect(true);
@@ -160,12 +194,15 @@ public final class MatchClient implements AutoCloseable {
 
     private void disconnect(boolean opponentLeft) {
         if (closed) return;
+        this.opponentLeft = opponentLeft;
+        Listener receiver = listener;
         close();
-        listener.onMatchDisconnected(opponentLeft);
+        if (receiver != null) receiver.onMatchDisconnected(opponentLeft);
     }
 
     @Override
     public void close() {
+        listener = null;
         if (closed) return;
         closed = true;
         if (socket == null) return;

@@ -9,6 +9,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import edu.hitsz.R;
@@ -27,6 +28,15 @@ final class GameDialog extends Dialog {
         GameDialog dialog = new GameDialog(activity, R.string.game_over_title,
                 R.string.return_to_menu, R.string.rank_save_result, true);
         dialog.findViewById(R.id.dialog_restart).setOnClickListener(restart);
+        return dialog;
+    }
+
+    static GameDialog forStatus(Activity activity, int title, int actionLabel) {
+        GameDialog dialog = new GameDialog(activity, title, R.string.dialog_cancel, actionLabel);
+        dialog.secondary.setVisibility(View.GONE);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) dialog.primary.getLayoutParams();
+        params.setMarginStart(0);
+        dialog.primary.setLayoutParams(params);
         return dialog;
     }
 

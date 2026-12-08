@@ -30,8 +30,7 @@ import edu.hitsz.game.AircraftGame;
 import edu.hitsz.game.Difficulty;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
-    static final String EXTRA_MATCH_URL = "match_url";
-    static final String EXTRA_MATCH_NAME = "match_name";
+    static final String EXTRA_MATCH_TOKEN = "match_token";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final String rankId = UUID.randomUUID().toString();
@@ -50,7 +49,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private GameDialog saveDialog;
     private long finishedAt;
     private String savedPlayerName;
-    private String matchUrl;
+    private boolean online;
     private MatchClient matchClient;
     private GameDialog matchDialog;
     private TextView opponentScoreView;
@@ -66,7 +65,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         View root = findViewById(R.id.game_root);
         FrameLayout gameContainer = findViewById(R.id.game_surface_container);
         difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
-        matchUrl = getIntent().getStringExtra(EXTRA_MATCH_URL);
+        online = getIntent().hasExtra(EXTRA_MATCH_TOKEN);
+        if (online) matchClient = MatchClient.takeHandoff(getIntent().getStringExtra(EXTRA_MATCH_TOKEN));
         String mode = difficulty.key;
         audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this, difficulty);
@@ -89,7 +89,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         pauseButton = findViewById(R.id.button_game_pause);
         pauseMessage = findViewById(R.id.game_paused_message);
         opponentScoreView = findViewById(R.id.game_opponent_score);
-        if (matchUrl != null) pauseButton.setVisibility(View.GONE);
+        if (online) pauseButton.setVisibility(View.GONE);
         audioButton.setOnClickListener(view -> {
             audioEnabled = !audioEnabled;
             GameAudioSettings.setEnabled(this, audioEnabled);
@@ -110,9 +110,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         super.onStart();
         visible = true;
         applyImmersiveMode();
-        if (matchUrl != null) {
-            if (matchEndTitle != 0) showMatchEnd();
-            else if (matchClient == null) startMatching();
+        if (online) {
+            if (matchEndTitle != 0) {
+                showMatchEnd();
+            } else if (matchClient != null) {
+                matchClient.attachToMatch(this);
+            } else {
+                endMatch(R.string.match_interrupted, getString(R.string.match_connection_lost));
+            }
         } else if (savedPlayerName != null) {
             openRanking();
         } else if (finalScore != null) {
@@ -152,7 +157,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private boolean canPlayGame() {
         return visible && !paused && finalScore == null
-                && (matchUrl == null || opponentName != null && matchEndTitle == 0);
+                && (!online || opponentName != null && matchEndTitle == 0);
     }
 
     private void updatePlayback() {
@@ -220,7 +225,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     @Override
     public void onScoreChanged(int score) {
-        if (matchUrl == null) return;
+        if (!online) return;
         mainHandler.post(() -> {
             if (matchClient != null && finalScore == null) matchClient.sendScore(score);
         });
@@ -235,29 +240,16 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             applyImmersiveMode();
             updateControls();
             updatePlayback();
-            if (matchUrl == null) {
+            if (!online) {
                 showResult();
             } else if (matchClient != null) {
                 matchClient.sendDeath(score);
                 if (matchClient != null) {
                     if (audioEnabled && effects != null) effects.playGameOver();
-                    showMatchStatus(R.string.match_wait_result,
-                            getString(R.string.match_wait_result_message, score), R.string.match_leave);
+                    showWaitingForOpponent(score);
                 }
             }
         });
-    }
-
-    private void startMatching() {
-        showMatchStatus(R.string.match_wait_title,
-                getString(R.string.match_connecting), R.string.match_cancel);
-        matchClient = new MatchClient(this);
-        matchClient.join(matchUrl, getIntent().getStringExtra(EXTRA_MATCH_NAME), difficulty.key);
-    }
-
-    @Override
-    public void onWaiting() {
-        if (matchDialog != null) matchDialog.setMessage(getString(R.string.match_waiting));
     }
 
     @Override
@@ -296,15 +288,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         endMatch(R.string.match_interrupted, getString(message));
     }
 
-    private void showMatchStatus(int title, String message, int cancelLabel) {
+    private void showWaitingForOpponent(int score) {
         dismissMatchDialog();
-        matchDialog = new GameDialog(this, title, cancelLabel, R.string.match_join);
-        matchDialog.primary.setVisibility(View.GONE);
-        matchDialog.secondary.setOnClickListener(view -> finish());
+        matchDialog = GameDialog.forStatus(this, R.string.match_wait_result, R.string.match_leave);
+        matchDialog.primary.setOnClickListener(view -> finish());
         matchDialog.setOnCancelListener(dialog -> finish());
-        matchDialog.setMessage(message);
+        matchDialog.setMessage(getString(R.string.match_wait_result_message, score));
         matchDialog.show();
-        if (title == R.string.match_wait_result && matchDialog.getWindow() != null) {
+        if (matchDialog.getWindow() != null) {
             matchDialog.getWindow().setDimAmount(.25f);
         }
     }
@@ -324,7 +315,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         matchDialog = new GameDialog(this, matchEndTitle, R.string.match_back, R.string.match_retry);
         matchDialog.setMessage(matchEndMessage);
         matchDialog.secondary.setOnClickListener(view -> finish());
-        matchDialog.primary.setOnClickListener(view -> recreate());
+        matchDialog.primary.setOnClickListener(view -> {
+            setResult(RESULT_OK, new Intent().putExtra(Difficulty.EXTRA, difficulty.key));
+            finish();
+        });
         matchDialog.setOnCancelListener(dialog -> finish());
         matchDialog.show();
     }

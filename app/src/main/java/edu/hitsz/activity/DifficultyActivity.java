@@ -26,6 +26,7 @@ import static edu.hitsz.activity.MenuArtwork.setArtwork;
 
 public class DifficultyActivity extends Activity {
     static final String EXTRA_ONLINE_MODE = "online_mode";
+    private static final int REQUEST_ONLINE_MATCH = 1;
     private static final String PLAYER_NAME = "player_name";
     private static final String SERVER_URL = "server_url";
     private static final int[] DIFFICULTY_OUTLINE = {
@@ -36,6 +37,8 @@ public class DifficultyActivity extends Activity {
     };
     private ImageButton audioButton;
     private GameDialog joinDialog;
+    private GameDialog matchDialog;
+    private MatchClient waitingMatch;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -116,6 +119,12 @@ public class DifficultyActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        cancelMatching();
+        super.onStop();
+    }
+
+    @Override
     protected void onDestroy() {
         if (joinDialog != null) joinDialog.dismiss();
         super.onDestroy();
@@ -146,13 +155,14 @@ public class DifficultyActivity extends Activity {
     }
 
     private void startGame(Difficulty difficulty) {
-        Intent intent = new Intent(this, GameActivity.class);
-        intent.putExtra(Difficulty.EXTRA, difficulty.key);
-        if (getIntent().getBooleanExtra(EXTRA_ONLINE_MODE, false)) showJoinDialog(intent);
-        else startActivity(intent);
+        if (getIntent().getBooleanExtra(EXTRA_ONLINE_MODE, false)) {
+            showJoinDialog(difficulty);
+        } else {
+            startActivity(new Intent(this, GameActivity.class).putExtra(Difficulty.EXTRA, difficulty.key));
+        }
     }
 
-    private void showJoinDialog(Intent gameIntent) {
+    private void showJoinDialog(Difficulty difficulty) {
         if (joinDialog != null) return;
         SharedPreferences preferences = getSharedPreferences("match", MODE_PRIVATE);
         GameDialog dialog = new GameDialog(this, R.string.match_wait_title,
@@ -177,9 +187,84 @@ public class DifficultyActivity extends Activity {
             }
             preferences.edit().putString(PLAYER_NAME, playerName).putString(SERVER_URL, url).apply();
             dialog.dismiss();
-            startActivity(gameIntent.putExtra(GameActivity.EXTRA_MATCH_URL, url)
-                    .putExtra(GameActivity.EXTRA_MATCH_NAME, playerName));
+            startMatching(difficulty, playerName, url);
         });
         dialog.show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_ONLINE_MATCH || resultCode != RESULT_OK || data == null) return;
+
+        Difficulty difficulty = Difficulty.fromKey(data.getStringExtra(Difficulty.EXTRA));
+        SharedPreferences preferences = getSharedPreferences("match", MODE_PRIVATE);
+        String name = preferences.getString(PLAYER_NAME, "");
+        String url = preferences.getString(SERVER_URL, getString(R.string.match_default_url));
+        if (name.isEmpty() || !MatchClient.isValidUrl(url)) showJoinDialog(difficulty);
+        else startMatching(difficulty, name, url);
+    }
+
+    private void startMatching(Difficulty difficulty, String name, String url) {
+        GameDialog dialog = GameDialog.forStatus(this, R.string.match_wait_title, R.string.match_cancel);
+        matchDialog = dialog;
+        dialog.setMessage(getString(R.string.match_connecting));
+        dialog.primary.setOnClickListener(view -> cancelMatching());
+        dialog.setOnCancelListener(ignored -> cancelMatching());
+        dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(.36f);
+
+        waitingMatch = new MatchClient(new MatchClient.Listener() {
+            @Override
+            public void onWaiting() {
+                dialog.setMessage(getString(R.string.match_waiting));
+            }
+
+            @Override
+            public void onMatchStarted(String opponentName) {
+                String token = waitingMatch.prepareHandoff();
+                waitingMatch = null;
+                dismissMatchDialog();
+                startActivityForResult(new Intent(DifficultyActivity.this, GameActivity.class)
+                        .putExtra(Difficulty.EXTRA, difficulty.key)
+                        .putExtra(GameActivity.EXTRA_MATCH_TOKEN, token), REQUEST_ONLINE_MATCH);
+            }
+
+            @Override
+            public void onMatchDisconnected(boolean opponentLeft) {
+                cancelMatching();
+                showMatchError(difficulty, name, url);
+            }
+        });
+        waitingMatch.join(url, name, difficulty.key);
+    }
+
+    private void showMatchError(Difficulty difficulty, String name, String url) {
+        GameDialog dialog = new GameDialog(this, R.string.match_interrupted,
+                R.string.dialog_cancel, R.string.match_retry);
+        matchDialog = dialog;
+        dialog.setMessage(getString(R.string.match_connection_failed));
+        dialog.setOnDismissListener(ignored -> {
+            if (matchDialog == dialog) matchDialog = null;
+        });
+        dialog.primary.setOnClickListener(view -> {
+            dismissMatchDialog();
+            startMatching(difficulty, name, url);
+        });
+        dialog.show();
+    }
+
+    private void cancelMatching() {
+        if (waitingMatch != null) {
+            waitingMatch.close();
+            waitingMatch = null;
+        }
+        dismissMatchDialog();
+    }
+
+    private void dismissMatchDialog() {
+        if (matchDialog == null) return;
+        matchDialog.dismiss();
+        matchDialog = null;
     }
 }
