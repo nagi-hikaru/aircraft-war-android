@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="match_mode_local">当前模式：单机</string>
-    <string name="match_mode_online">当前模式：联机</string>
+    <string name="choose_game_mode">选择游戏模式</string>
+    <string name="match_mode_local">单人游戏</string>
+    <string name="match_mode_online">联机对战</string>
     <string name="match_join">开始匹配</string>
     <string name="match_server_url">WebSocket 服务地址</string>
     <string name="match_default_url" translatable="false">ws://10.0.2.2:8888/ws</string>

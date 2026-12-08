@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
             refreshAudioButton();
         });
         findViewById(R.id.button_start).setOnClickListener(view ->
-                startActivity(new Intent(this, DifficultyActivity.class)));
+                startActivity(new Intent(this, GameModeActivity.class)));
         findViewById(R.id.button_rank).setOnClickListener(view ->
                 startActivity(new Intent(this, RankActivity.class)));
     }

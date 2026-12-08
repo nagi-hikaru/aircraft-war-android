@@ -3,27 +3,15 @@ package edu.hitsz.activity;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.BitmapShader;
-import android.graphics.Canvas;
 import android.graphics.Insets;
-import android.graphics.Matrix;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.Shader;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.PathShape;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -34,8 +22,10 @@ import edu.hitsz.game.Difficulty;
 import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.network.match.MatchClient;
 
+import static edu.hitsz.activity.MenuArtwork.setArtwork;
+
 public class DifficultyActivity extends Activity {
-    private static final String ONLINE_MODE = "online_mode";
+    static final String EXTRA_ONLINE_MODE = "online_mode";
     private static final String PLAYER_NAME = "player_name";
     private static final String SERVER_URL = "server_url";
     private static final int[] DIFFICULTY_OUTLINE = {
@@ -45,7 +35,6 @@ public class DifficultyActivity extends Activity {
             22, 2, 80, 2, 99, 23, 99, 72, 80, 94, 20, 94, 2, 72, 2, 23
     };
     private ImageButton audioButton;
-    private boolean online;
     private GameDialog joinDialog;
 
     @Override
@@ -53,14 +42,6 @@ public class DifficultyActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         setContentView(R.layout.activity_difficulty);
-
-        online = savedInstanceState != null && savedInstanceState.getBoolean(ONLINE_MODE);
-        Button modeButton = findViewById(R.id.button_difficulty_mode);
-        modeButton.setText(online ? R.string.match_mode_online : R.string.match_mode_local);
-        modeButton.setOnClickListener(view -> {
-            online = !online;
-            modeButton.setText(online ? R.string.match_mode_online : R.string.match_mode_local);
-        });
 
         View menu = findViewById(R.id.difficulty_root);
         menu.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -120,7 +101,6 @@ public class DifficultyActivity extends Activity {
             placeButton(R.id.button_medium, x, y, scaleX, scaleY, 91, 719, 855, 883);
             placeButton(R.id.button_hell, x, y, scaleX, scaleY, 90, 900, 856, 1064);
             placeButton(R.id.button_difficulty_back, x, y, scaleX, scaleY, 20, 1555, 203, 1645);
-            placeButton(R.id.button_difficulty_mode, x, y, scaleX, scaleY, 279, 1110, 662, 1220);
         });
 
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
@@ -136,12 +116,6 @@ public class DifficultyActivity extends Activity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle state) {
-        super.onSaveInstanceState(state);
-        state.putBoolean(ONLINE_MODE, online);
-    }
-
-    @Override
     protected void onDestroy() {
         if (joinDialog != null) joinDialog.dismiss();
         super.onDestroy();
@@ -151,31 +125,6 @@ public class DifficultyActivity extends Activity {
         boolean enabled = GameAudioSettings.isEnabled(this);
         audioButton.setImageResource(enabled ? 0 : R.drawable.ic_home_sound_muted);
         audioButton.setContentDescription(getString(enabled ? R.string.game_mute : R.string.game_unmute));
-    }
-
-    private void setArtwork(View button, Bitmap source, Rect region, int... points) {
-        int width = region.width();
-        int height = region.height();
-        Path outline = new Path();
-        outline.moveTo(points[0] * width / 100f, points[1] * height / 100f);
-        for (int i = 2; i < points.length; i += 2) {
-            outline.lineTo(points[i] * width / 100f, points[i + 1] * height / 100f);
-        }
-        outline.close();
-
-        Bitmap artwork = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        BitmapShader shader = new BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        Matrix offset = new Matrix();
-        offset.setTranslate(-region.left, -region.top);
-        shader.setLocalMatrix(offset);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        paint.setShader(shader);
-        new Canvas(artwork).drawPath(outline, paint);
-
-        // Use the same outline for the visible art and the pressed-state highlight.
-        ShapeDrawable mask = new ShapeDrawable(new PathShape(outline, width, height));
-        button.setBackground(new BitmapDrawable(getResources(), artwork));
-        button.setForeground(new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask));
     }
 
     private void placeButton(int id, float x, float y, float scaleX, float scaleY,
@@ -199,7 +148,7 @@ public class DifficultyActivity extends Activity {
     private void startGame(Difficulty difficulty) {
         Intent intent = new Intent(this, GameActivity.class);
         intent.putExtra(Difficulty.EXTRA, difficulty.key);
-        if (online) showJoinDialog(intent);
+        if (getIntent().getBooleanExtra(EXTRA_ONLINE_MODE, false)) showJoinDialog(intent);
         else startActivity(intent);
     }
 
