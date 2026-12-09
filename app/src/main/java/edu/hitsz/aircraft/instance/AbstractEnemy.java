@@ -7,7 +7,6 @@ import edu.hitsz.prop.SubjectProp;
 
 import java.util.List;
 
-//DONE: 抽象敌机类
 public abstract class AbstractEnemy extends AbstractAircraft {
 
     protected int score;
@@ -22,9 +21,7 @@ public abstract class AbstractEnemy extends AbstractAircraft {
         return score;
     }
 
-    public int getChargeReward() {
-        return 0;
-    }
+    public abstract int getChargeReward();
 
     /**
      * 通过道具工厂生成该敌机被击败后掉落的道具列表

@@ -10,8 +10,6 @@ import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
-import edu.hitsz.Image.ImageManager;
-
 public abstract class BaseGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
     private static final String TAG = "AircraftWar";
@@ -52,7 +50,6 @@ public abstract class BaseGame extends SurfaceView
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        ImageManager.init(getResources());
         running = true;
         gameThread = new Thread(this, "aircraft-war-render");
         gameThread.start();

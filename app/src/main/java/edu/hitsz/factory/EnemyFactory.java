@@ -1,10 +1,14 @@
 package edu.hitsz.factory;
 
+import edu.hitsz.Image.ImageManager;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
+import edu.hitsz.game.Difficulty;
+import edu.hitsz.game.GameConfig;
+import edu.hitsz.prop.SubjectProp;
 
-//DONE: 敌机工厂抽象类
 public abstract class EnemyFactory {
-
+    private final Class<? extends AbstractEnemy> enemyType;
+    private final boolean observesProps;
     protected final int speedX;
     protected final int speedY;
     protected final int hp;
@@ -12,35 +16,29 @@ public abstract class EnemyFactory {
     protected final int power;
     protected final int direction;
     protected final int score;
-    protected final int hpIncreaseFactor;
-    protected final int speedIncreaseFactor;
 
-    public EnemyFactory(int speedX, int speedY, int hp, int shootNum,
-                        int power, int direction, int score,
-                        int hpIncreaseFactor, int speedIncreaseFactor) {
-        this.speedX = speedX;
-        this.speedY = speedY;
-        this.hp = hp;
-        this.shootNum = shootNum;
-        this.power = power;
-        this.direction = direction;
-        this.score = score;
-        this.hpIncreaseFactor = hpIncreaseFactor;
-        this.speedIncreaseFactor = speedIncreaseFactor;
+    protected EnemyFactory(Difficulty difficulty, Class<? extends AbstractEnemy> enemyType,
+                           String prefix, boolean observesProps) {
+        this.enemyType = enemyType;
+        this.observesProps = observesProps;
+        speedX = GameConfig.getValue(difficulty, prefix + "SpeedX");
+        speedY = GameConfig.getValue(difficulty, prefix + "SpeedY");
+        hp = GameConfig.getValue(difficulty, prefix + "Hp");
+        shootNum = GameConfig.getValue(difficulty, prefix + "ShootNum");
+        power = GameConfig.getValue(difficulty, prefix + "Power");
+        direction = GameConfig.getValue(difficulty, prefix + "Direction");
+        score = GameConfig.getValue(difficulty, prefix + "Score");
     }
 
-    protected final float spawnX(float fieldWidth, float spriteWidth) {
-        return (float) (spriteWidth / 2f + Math.random() * (fieldWidth - spriteWidth));
+    public final AbstractEnemy createAircraft(float fieldWidth, float fieldHeight, float pixelScale) {
+        float spriteWidth = ImageManager.getSpriteWidth(enemyType) * pixelScale;
+        float x = (float) (spriteWidth / 2f + Math.random() * (fieldWidth - spriteWidth));
+        float y = (float) (Math.random() * fieldHeight * .05);
+        AbstractEnemy enemy = createAt(x, y);
+        enemy.setPixelScale(pixelScale);
+        if (observesProps) SubjectProp.addObserver(enemy);
+        return enemy;
     }
 
-    protected final float spawnY(float fieldHeight) {
-        return (float) (Math.random() * fieldHeight * 0.05);
-    }
-
-    public final AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight) {
-        return createAircraft(level, fieldWidth, fieldHeight, 1f);
-    }
-
-    public abstract AbstractEnemy createAircraft(int level, float fieldWidth, float fieldHeight,
-                                                 float pixelScale);
+    protected abstract AbstractEnemy createAt(float x, float y);
 }

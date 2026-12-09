@@ -76,11 +76,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         playerName = PlayerSettings.getName(this);
         online = getIntent().hasExtra(EXTRA_MATCH_TOKEN);
         if (online) matchClient = MatchClient.takeHandoff(getIntent().getStringExtra(EXTRA_MATCH_TOKEN));
-        String mode = difficulty.key;
         audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this, difficulty);
         effects = new MySoundPool(this);
-        game = new AircraftGame(this, mode, this);
+        game = new AircraftGame(this, difficulty, this);
         game.setPaused(true);
         gameContainer.addView(game, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,

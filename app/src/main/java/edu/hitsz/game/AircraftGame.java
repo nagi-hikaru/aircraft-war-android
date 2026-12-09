@@ -33,7 +33,6 @@ import edu.hitsz.prop.AbstractProp;
 import edu.hitsz.prop.BombProp;
 import edu.hitsz.prop.FreezeProp;
 import edu.hitsz.prop.SubjectProp;
-import edu.hitsz.utils.PropReader;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,7 +57,6 @@ public class AircraftGame extends BaseGame {
         void onGameOver(int score);
     }
 
-    private final String mode;
     private final String healthLabel;
     private final String scoreLabel;
     private final String gameOverLabel;
@@ -99,44 +97,39 @@ public class AircraftGame extends BaseGame {
     private AbstractEnemy activeBoss;
     private int scoreAtLastBoss;
 
-    public AircraftGame(Context context, String mode, GameEvents events) {
+    public AircraftGame(Context context, Difficulty difficulty, GameEvents events) {
         super(context);
-        this.mode = mode;
         healthLabel = context.getString(R.string.game_hud_health);
         scoreLabel = context.getString(R.string.game_hud_score);
         gameOverLabel = context.getString(R.string.game_over_title);
         chargeBarOverlay = new ChargeBarOverlay(context.getString(R.string.game_hud_charge),
                 context.getString(R.string.game_hud_shield_active));
         this.events = events;
-        PropReader.init(context.getAssets());
+        GameConfig.init(context.getAssets());
         ImageManager.init(context.getResources());
-        background = ImageManager.loadBackground(context.getResources(), mode);
+        background = ImageManager.loadBackground(context.getResources(), difficulty);
         // Reflect each vertical repeat so the adjoining image edges line up.
         backgroundShader = new BitmapShader(background, Shader.TileMode.CLAMP, Shader.TileMode.MIRROR);
         backgroundPaint.setShader(backgroundShader);
-        freezeOverlay = new FreezeOverlay(ImageManager.FREEZE_OVERLAY_IMAGE);
+        freezeOverlay = new FreezeOverlay(ImageManager.getFreezeOverlayImage());
         SubjectProp.clearObservers();
         hero = HeroAircraft.getInstance();
         hero.reset();
-        mob = new MobFactory(mode);
-        elite = new EliteFactory(mode);
-        elitePlus = new ElitePlusFactory(mode);
-        elitePro = new EliteProFactory(mode);
-        bossFactory = "easy".equals(mode) ? null : new BossFactory(mode);
-        bossSpawnScore = config("bossSpawnScore");
-        maxEnemies = config("enemyMaxNumber");
-        spawnCycle = config("enemySpawnCycle");
-        shootCycle = config("shootCycle");
-        enemyShootCycle = config("enemyShootCycle");
-        eliteWeight = config("elitePossibility");
-        plusWeight = config("elitePlusPossibility");
-        proWeight = config("eliteProPossibility");
-        Log.d("AircraftWar", "mode=" + mode + ", maxEnemies=" + maxEnemies
+        mob = new MobFactory(difficulty);
+        elite = new EliteFactory(difficulty);
+        elitePlus = new ElitePlusFactory(difficulty);
+        elitePro = new EliteProFactory(difficulty);
+        bossFactory = difficulty == Difficulty.EASY ? null : new BossFactory(difficulty);
+        bossSpawnScore = bossFactory == null ? 0 : GameConfig.getValue(difficulty, "bossSpawnScore");
+        maxEnemies = GameConfig.getValue(difficulty, "enemyMaxNumber");
+        spawnCycle = GameConfig.getValue(difficulty, "enemySpawnCycle");
+        shootCycle = GameConfig.getValue(difficulty, "shootCycle");
+        enemyShootCycle = GameConfig.getValue(difficulty, "enemyShootCycle");
+        eliteWeight = GameConfig.getValue(difficulty, "elitePossibility");
+        plusWeight = GameConfig.getValue(difficulty, "elitePlusPossibility");
+        proWeight = GameConfig.getValue(difficulty, "eliteProPossibility");
+        Log.d("AircraftWar", "mode=" + difficulty.key + ", maxEnemies=" + maxEnemies
                 + ", spawnCycle=" + spawnCycle);
-    }
-
-    private int config(String key) {
-        return PropReader.getValue(mode, key);
     }
 
     public void setEdgeGestureInsets(int left, int right) {
@@ -309,23 +302,23 @@ public class AircraftGame extends BaseGame {
         if (enemies.size() >= maxEnemies) return;
         if (bossFactory != null && activeBoss == null
                 && score - scoreAtLastBoss >= bossSpawnScore) {
-            activeBoss = bossFactory.createAircraft(0, frame.width, frame.height, frame.pixelScale);
+            activeBoss = bossFactory.createAircraft(frame.width, frame.height, frame.pixelScale);
             enemies.add(activeBoss);
             scoreAtLastBoss = score;
             events.onBossChanged(true);
         }
         if (enemies.size() >= maxEnemies) return;
-        enemies.add(mob.createAircraft(0, frame.width, frame.height, frame.pixelScale));
+        enemies.add(mob.createAircraft(frame.width, frame.height, frame.pixelScale));
 
         int total = eliteWeight + plusWeight + proWeight;
         if (enemies.size() >= maxEnemies || total <= 0) return;
         int roll = random.nextInt(total);
         if (roll < eliteWeight) {
-            enemies.add(elite.createAircraft(0, frame.width, frame.height, frame.pixelScale));
+            enemies.add(elite.createAircraft(frame.width, frame.height, frame.pixelScale));
         } else if (roll < eliteWeight + plusWeight) {
-            enemies.add(elitePlus.createAircraft(0, frame.width, frame.height, frame.pixelScale));
+            enemies.add(elitePlus.createAircraft(frame.width, frame.height, frame.pixelScale));
         } else {
-            enemies.add(elitePro.createAircraft(0, frame.width, frame.height, frame.pixelScale));
+            enemies.add(elitePro.createAircraft(frame.width, frame.height, frame.pixelScale));
         }
     }
 

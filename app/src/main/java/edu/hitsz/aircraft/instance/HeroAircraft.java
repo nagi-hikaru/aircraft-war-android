@@ -2,9 +2,10 @@ package edu.hitsz.aircraft.instance;
 
 import edu.hitsz.aircraft.shootmode.ShootMode;
 import edu.hitsz.aircraft.shootmode.StraightShoot;
-import edu.hitsz.utils.PropReader;
+import edu.hitsz.game.GameConfig;
 
 import java.util.Timer;
+import java.util.TimerTask;
 
 /**
  * 英雄飞机，游戏玩家操控
@@ -12,17 +13,13 @@ import java.util.Timer;
  */
 public class HeroAircraft extends AbstractAircraft {
 
-    private static final int HERO_HP = PropReader.getValue("heroHp");
-    private static final int HERO_SHOOT_NUM = PropReader.getValue("heroShootNum");
-    private static final int HERO_POWER= PropReader.getValue("heroPower");
-    private static final int HERO_DIRECTION = PropReader.getValue("heroDirection");
+    private static final int HERO_HP = GameConfig.getValue("heroHp");
+    private static final int HERO_SHOOT_NUM = GameConfig.getValue("heroShootNum");
+    private static final int HERO_POWER = GameConfig.getValue("heroPower");
+    private static final int HERO_DIRECTION = GameConfig.getValue("heroDirection");
 
     private ShootMode originalShootMode;
-    private java.util.Timer shootModeTimer;
-
-    //无敌状态
-    private boolean invincible;
-    private Timer invincibleTimer;
+    private Timer shootModeTimer;
 
     /**
      * 英雄飞机单例实例
@@ -34,8 +31,6 @@ public class HeroAircraft extends AbstractAircraft {
         super(locationX, locationY, speedX, speedY, HERO_HP, HERO_SHOOT_NUM, HERO_POWER, HERO_DIRECTION);
         this.shootMode = new StraightShoot(this);
         this.originalShootMode = this.shootMode;
-        this.invincible = false;
-        this.invincibleTimer = null;
     }
 
     /**
@@ -59,26 +54,6 @@ public class HeroAircraft extends AbstractAircraft {
     }
 
     /**
-     * 减少英雄飞机生命值
-     * 如果英雄处于无敌状态，则不受伤害；否则减少生命值，当生命值降至0或以下时，将生命值设为0并使飞机消失
-     *
-     * @param decrease 要减少的生命值数量
-     */
-    @Override
-    public void decreaseHp(int decrease){
-        // 无敌状态下不受伤害
-        if (invincible) {
-            return;
-        }
-        hp -= decrease;
-        // 如果生命值降至0或以下，使飞机消失
-        if(hp <= 0){
-            hp=0;
-            vanish();
-        }
-    }
-
-    /**
      * 增加英雄飞机的生命值，增加后的生命值不会超过最大生命值上限
      *
      * @param increase 要增加的生命值数量
@@ -88,11 +63,6 @@ public class HeroAircraft extends AbstractAircraft {
         if(hp > maxHp){
             hp=maxHp;
         }
-    }
-
-    // 获取英雄飞机的射击模式，供测试使用
-    public ShootMode getShootMode() {
-        return shootMode;
     }
 
     /**
@@ -110,36 +80,11 @@ public class HeroAircraft extends AbstractAircraft {
         }
 
         // 创建新的计时器，在指定时间后恢复原始射击模式
-        shootModeTimer = new java.util.Timer("shoot-mode-timer", true);
-        shootModeTimer.schedule(new java.util.TimerTask() {
+        shootModeTimer = new Timer("shoot-mode-timer", true);
+        shootModeTimer.schedule(new TimerTask() {
             @Override
             public void run() {
                 shootMode = originalShootMode;
-//                System.out.println("Shoot mode restored to original");
-            }
-        }, durationMs);
-    }
-
-    /**
-     * 设置英雄飞机进入无敌状态，持续指定时长后自动解除
-     *
-     * @param durationMs 无敌状态持续的毫秒数
-     */
-    public void setInvincible(int durationMs) {
-        // 如果存在之前的无敌计时器，先取消它
-        if (invincibleTimer != null) {
-            invincibleTimer.cancel();
-        }
-        
-        // 设置无敌状态为真
-        invincible = true;
-        
-        // 创建新的计时器，在指定时间后解除无敌状态
-        invincibleTimer = new Timer("invincible-timer", true);
-        invincibleTimer.schedule(new java.util.TimerTask() {
-            @Override
-            public void run() {
-                invincible = false;
             }
         }, durationMs);
     }
@@ -152,8 +97,6 @@ public class HeroAircraft extends AbstractAircraft {
         this.isValid = true;
         this.shootMode = new StraightShoot(this);
         this.originalShootMode = this.shootMode;
-        this.invincible = false;
-        this.invincibleTimer = null;
         setLocation(0, 0);
         setPixelScale(1f);
         

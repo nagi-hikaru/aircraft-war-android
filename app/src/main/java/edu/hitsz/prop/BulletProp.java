@@ -2,12 +2,12 @@ package edu.hitsz.prop;
 
 import edu.hitsz.aircraft.instance.HeroAircraft;
 import edu.hitsz.aircraft.shootmode.SpreadShoot;
-import edu.hitsz.utils.PropReader;
+import edu.hitsz.game.GameConfig;
 
 //DONE: 子弹道具
 public class BulletProp extends AbstractProp {
 
-    private static final int BULLET_PROP_DURATION = PropReader.getValue("bulletPropDuration");
+    private static final int BULLET_PROP_DURATION = GameConfig.getValue("bulletPropDuration");
 
     public BulletProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
