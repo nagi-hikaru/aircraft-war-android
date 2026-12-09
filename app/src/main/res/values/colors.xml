@@ -2,6 +2,6 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="match_result_win">#FF73F5AE</color>
-    <color name="match_result_loss">#FFFF777E</color>
+    <color name="match_positive_text">#FF73F5AE</color>
+    <color name="match_negative_text">#FFFF777E</color>
 </resources>

@@ -24,7 +24,7 @@ public final class MatchClient implements AutoCloseable {
     public interface Listener {
         default void onWaiting() {}
         void onMatchStarted(String opponentName);
-        default void onOpponentScore(int score) {}
+        default void onOpponentScore(int score, boolean opponentDead) {}
         default void onMatchResult(int score, int opponentScore, Outcome outcome) {}
         void onMatchDisconnected(boolean opponentLeft);
     }
@@ -46,6 +46,7 @@ public final class MatchClient implements AutoCloseable {
     private String opponentId;
     private String opponentName;
     private int opponentScore;
+    private boolean opponentDead;
     private boolean opponentLeft;
 
     public MatchClient(Listener listener) {
@@ -72,7 +73,7 @@ public final class MatchClient implements AutoCloseable {
         this.listener = listener;
         listener.onMatchStarted(opponentName);
         if (closed) listener.onMatchDisconnected(opponentLeft);
-        else listener.onOpponentScore(opponentScore);
+        else listener.onOpponentScore(opponentScore, opponentDead);
     }
 
     public static boolean isValidUrl(String url) {
@@ -160,9 +161,11 @@ public final class MatchClient implements AutoCloseable {
                     if (listener != null) listener.onMatchStarted(opponentName);
                     break;
                 case MatchMessage.SCORE:
+                case MatchMessage.DEAD:
                     if (matches(fields) && opponentId.equals(fields.getString("playerId"))) {
                         opponentScore = fields.getInt("score");
-                        if (listener != null) listener.onOpponentScore(opponentScore);
+                        opponentDead |= MatchMessage.DEAD.equals(message.type);
+                        if (listener != null) listener.onOpponentScore(opponentScore, opponentDead);
                     }
                     break;
                 case MatchMessage.RESULT:

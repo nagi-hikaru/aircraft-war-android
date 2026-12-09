@@ -51,7 +51,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private boolean online;
     private MatchClient matchClient;
     private GameDialog matchDialog;
+    private View opponentHud;
     private TextView opponentScoreView;
+    private TextView opponentStatusView;
     private String opponentName;
     private int matchEndTitle;
     private String matchEndMessage;
@@ -88,7 +90,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         audioButton = findViewById(R.id.button_game_audio);
         pauseButton = findViewById(R.id.button_game_pause);
         pauseMessage = findViewById(R.id.game_paused_message);
+        opponentHud = findViewById(R.id.game_opponent_hud);
         opponentScoreView = findViewById(R.id.game_opponent_score);
+        opponentStatusView = findViewById(R.id.game_opponent_status);
         if (online) pauseButton.setVisibility(View.GONE);
         audioButton.setOnClickListener(view -> {
             audioEnabled = !audioEnabled;
@@ -256,21 +260,27 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         if (isFinishing()) return;
         opponentName = name;
         dismissMatchDialog();
-        onOpponentScore(0);
+        onOpponentScore(0, false);
         applyImmersiveMode();
         updatePlayback();
     }
 
     @Override
-    public void onOpponentScore(int score) {
-        opponentScoreView.setText(getString(R.string.match_opponent_score, opponentName, score));
-        opponentScoreView.setVisibility(View.VISIBLE);
+    public void onOpponentScore(int score, boolean opponentDead) {
+        opponentScoreView.setText(getString(R.string.match_opponent_score, score));
+        int status = opponentDead ? R.string.match_opponent_dead : R.string.match_opponent_alive;
+        if (!getString(status).contentEquals(opponentStatusView.getText())) {
+            opponentStatusView.setText(status);
+            opponentStatusView.setTextColor(getColor(opponentDead
+                    ? R.color.match_negative_text : R.color.match_positive_text));
+        }
+        opponentHud.setVisibility(View.VISIBLE);
     }
 
     @Override
     public void onMatchResult(int score, int opponentScore, MatchClient.Outcome outcome) {
         finalScore = score;
-        onOpponentScore(opponentScore);
+        onOpponentScore(opponentScore, true);
         int title;
         switch (outcome) {
             case WIN: title = R.string.match_win; break;
@@ -311,9 +321,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         if (!visible || isFinishing() || matchDialog != null) return;
         matchDialog = new GameDialog(this, matchEndTitle, R.string.match_back, R.string.match_retry);
         if (matchEndTitle == R.string.match_win) {
-            matchDialog.setHeadingColor(R.color.match_result_win);
+            matchDialog.setHeadingColor(R.color.match_positive_text);
         } else if (matchEndTitle == R.string.match_loss) {
-            matchDialog.setHeadingColor(R.color.match_result_loss);
+            matchDialog.setHeadingColor(R.color.match_negative_text);
         }
         matchDialog.setMessage(matchEndMessage);
         matchDialog.secondary.setOnClickListener(view -> finish());

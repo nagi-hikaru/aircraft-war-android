@@ -134,8 +134,13 @@ func (game *room) updateScore(index int, score *int, dead bool) {
 	opponent := &game.players[1-index]
 	if player.dead && opponent.dead {
 		game.finish()
-	} else if changed {
+		return
+	}
+	if changed {
 		opponent.client.send(matchMessage{Type: "SCORE", MatchID: game.id, PlayerID: player.info.ID, Score: score})
+	}
+	if dead {
+		opponent.client.send(matchMessage{Type: "DEAD", MatchID: game.id, PlayerID: player.info.ID, Score: score})
 	}
 }
 

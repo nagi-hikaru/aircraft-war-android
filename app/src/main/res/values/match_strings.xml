@@ -6,7 +6,9 @@
     <string name="match_connecting">正在连接服务器…</string>
     <string name="match_waiting">正在等待同难度的对手…</string>
     <string name="match_cancel">取消匹配</string>
-    <string name="match_opponent_score">对手 %1$s：%2$d</string>
+    <string name="match_opponent_score">对手分数：%1$d</string>
+    <string name="match_opponent_alive">对手仍存活</string>
+    <string name="match_opponent_dead">对手已阵亡</string>
     <string name="match_win">胜利</string>
     <string name="match_loss">失败</string>
     <string name="match_draw">平局</string>
