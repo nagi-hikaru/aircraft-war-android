@@ -289,10 +289,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void showWaitingForOpponent(int score) {
         dismissMatchDialog();
-        matchDialog = GameDialog.forStatus(this, R.string.match_wait_result, R.string.match_leave);
-        matchDialog.primary.setOnClickListener(view -> finish());
+        matchDialog = GameDialog.forMessage(this, getString(R.string.game_over_score, score));
         matchDialog.setOnCancelListener(dialog -> finish());
-        matchDialog.setMessage(getString(R.string.match_wait_result_message, score));
         matchDialog.show();
         if (matchDialog.getWindow() != null) {
             matchDialog.getWindow().setDimAmount(.25f);

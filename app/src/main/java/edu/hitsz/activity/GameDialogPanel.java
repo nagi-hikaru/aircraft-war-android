@@ -16,6 +16,7 @@ final class GameDialogPanel extends Drawable {
     private static final int[] BORDER_COLORS = {0xFFB5F8FF, 0xFF288DDE, 0xFF81E9FF};
 
     private final float density;
+    private final int minimumHeight;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path outerEdge = new Path();
     private final Path innerEdge = new Path();
@@ -24,13 +25,14 @@ final class GameDialogPanel extends Drawable {
     private Shader border;
     private int alpha = 255;
 
-    GameDialogPanel(float density) {
+    GameDialogPanel(float density, int minimumHeightDp) {
         this.density = density;
+        minimumHeight = Math.round(minimumHeightDp * density);
     }
 
     @Override
     public int getMinimumHeight() {
-        return Math.round(160 * density);
+        return minimumHeight;
     }
 
     @Override

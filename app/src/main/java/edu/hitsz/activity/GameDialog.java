@@ -19,6 +19,7 @@ final class GameDialog extends Dialog {
     final Button primary;
     private final TextView message;
     private final EditText playerName;
+    private final boolean messageOnly;
 
     GameDialog(Activity activity, int title, int secondaryLabel, int primaryLabel) {
         this(activity, title, secondaryLabel, primaryLabel, false);
@@ -42,13 +43,20 @@ final class GameDialog extends Dialog {
         return dialog;
     }
 
+    static GameDialog forMessage(Activity activity, CharSequence text) {
+        GameDialog dialog = new GameDialog(activity, 0, 0, 0);
+        dialog.setMessage(text);
+        return dialog;
+    }
+
     private GameDialog(Activity activity, int title, int secondaryLabel, int primaryLabel,
                        boolean resultActions) {
         super(activity);
+        messageOnly = primaryLabel == 0;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.dialog_game);
         float density = getContext().getResources().getDisplayMetrics().density;
-        findViewById(R.id.dialog_panel).setBackground(new GameDialogPanel(density));
+        findViewById(R.id.dialog_panel).setBackground(new GameDialogPanel(density, messageOnly ? 84 : 160));
         TextView heading = findViewById(R.id.dialog_title);
         message = findViewById(R.id.dialog_message);
         if (title == 0) {
@@ -61,13 +69,15 @@ final class GameDialog extends Dialog {
             heading.setAccessibilityHeading(true);
         }
         playerName = findViewById(R.id.dialog_player_name);
-        findViewById(R.id.dialog_actions).setVisibility(resultActions ? View.GONE : View.VISIBLE);
+        findViewById(R.id.dialog_actions).setVisibility(resultActions || messageOnly ? View.GONE : View.VISIBLE);
         findViewById(R.id.dialog_result_actions).setVisibility(resultActions ? View.VISIBLE : View.GONE);
         secondary = findViewById(resultActions ? R.id.dialog_result_menu : R.id.dialog_secondary);
-        secondary.setText(secondaryLabel);
-        secondary.setOnClickListener(view -> dismiss());
         primary = findViewById(resultActions ? R.id.dialog_result_save : R.id.dialog_primary);
-        primary.setText(primaryLabel);
+        if (!messageOnly) {
+            secondary.setText(secondaryLabel);
+            secondary.setOnClickListener(view -> dismiss());
+            primary.setText(primaryLabel);
+        }
         setCanceledOnTouchOutside(false);
     }
 
@@ -90,7 +100,8 @@ final class GameDialog extends Dialog {
         float density = getContext().getResources().getDisplayMetrics().density;
         int screenWidthDp = getContext().getResources().getConfiguration().screenWidthDp;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setLayout(Math.round(Math.min(screenWidthDp - 32, 320) * density),
+        int maxWidthDp = messageOnly ? 240 : 320;
+        window.setLayout(Math.round(Math.min(screenWidthDp - 32, maxWidthDp) * density),
                 WindowManager.LayoutParams.WRAP_CONTENT);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(.64f);
