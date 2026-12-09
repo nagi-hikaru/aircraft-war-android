@@ -9,6 +9,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputFilter;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -17,9 +18,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 
+import edu.hitsz.BuildConfig;
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
-import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.network.match.MatchClient;
 
 import static edu.hitsz.activity.MenuArtwork.setArtwork;
@@ -28,12 +29,8 @@ public class DifficultyActivity extends Activity {
     static final String EXTRA_ONLINE_MODE = "online_mode";
     private static final int REQUEST_ONLINE_MATCH = 1;
     private static final String PLAYER_NAME = "player_name";
-    private static final String SERVER_URL = "server_url";
     private static final int[] DIFFICULTY_OUTLINE = {
             0, 48, 9, 1, 23, 1, 25, 7, 92, 7, 100, 48, 92, 99, 9, 99
-    };
-    private static final int[] CORNER_OUTLINE = {
-            22, 2, 80, 2, 99, 23, 99, 72, 80, 94, 20, 94, 2, 72, 2, 23
     };
     private ImageButton audioButton;
     private GameDialog joinDialog;
@@ -62,14 +59,8 @@ public class DifficultyActivity extends Activity {
         int homeHeight = home.getHeight();
 
         View settingsButton = findViewById(R.id.button_difficulty_settings);
-        setArtwork(settingsButton, home, new Rect(21, 20, 112, 100), CORNER_OUTLINE);
-        settingsButton.setEnabled(false);
         audioButton = findViewById(R.id.button_difficulty_audio);
-        setArtwork(audioButton, home, new Rect(831, 20, 919, 100), CORNER_OUTLINE);
-        audioButton.setOnClickListener(view -> {
-            GameAudioSettings.setEnabled(this, !GameAudioSettings.isEnabled(this));
-            refreshAudioButton();
-        });
+        MenuArtwork.configureCornerButtons(settingsButton, audioButton, home);
         setArtwork(findViewById(R.id.button_easy), difficulty,
                 new Rect(91, 510, 855, 701), DIFFICULTY_OUTLINE);
         setArtwork(findViewById(R.id.button_medium), difficulty,
@@ -115,7 +106,7 @@ public class DifficultyActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        refreshAudioButton();
+        MenuArtwork.refreshAudioButton(audioButton);
     }
 
     @Override
@@ -128,12 +119,6 @@ public class DifficultyActivity extends Activity {
     protected void onDestroy() {
         if (joinDialog != null) joinDialog.dismiss();
         super.onDestroy();
-    }
-
-    private void refreshAudioButton() {
-        boolean enabled = GameAudioSettings.isEnabled(this);
-        audioButton.setImageResource(enabled ? 0 : R.drawable.ic_home_sound_muted);
-        audioButton.setContentDescription(getString(enabled ? R.string.game_mute : R.string.game_unmute));
     }
 
     private void placeButton(int id, float x, float y, float scaleX, float scaleY,
@@ -172,22 +157,15 @@ public class DifficultyActivity extends Activity {
         EditText name = dialog.showPlayerNameInput();
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
         name.setText(preferences.getString(PLAYER_NAME, ""));
-        EditText address = dialog.showServerUrlInput();
-        address.setText(preferences.getString(SERVER_URL, getString(R.string.match_default_url)));
         dialog.primary.setOnClickListener(view -> {
             String playerName = name.getText().toString().trim();
-            String url = address.getText().toString().trim();
             if (playerName.isEmpty()) {
                 name.setError(getString(R.string.rank_name_required));
                 return;
             }
-            if (!MatchClient.isValidUrl(url)) {
-                address.setError(getString(R.string.match_url_invalid));
-                return;
-            }
-            preferences.edit().putString(PLAYER_NAME, playerName).putString(SERVER_URL, url).apply();
+            preferences.edit().putString(PLAYER_NAME, playerName).apply();
             dialog.dismiss();
-            startMatching(difficulty, playerName, url);
+            startMatching(difficulty, playerName);
         });
         dialog.show();
     }
@@ -200,12 +178,18 @@ public class DifficultyActivity extends Activity {
         Difficulty difficulty = Difficulty.fromKey(data.getStringExtra(Difficulty.EXTRA));
         SharedPreferences preferences = getSharedPreferences("match", MODE_PRIVATE);
         String name = preferences.getString(PLAYER_NAME, "");
-        String url = preferences.getString(SERVER_URL, getString(R.string.match_default_url));
-        if (name.isEmpty() || !MatchClient.isValidUrl(url)) showJoinDialog(difficulty);
-        else startMatching(difficulty, name, url);
+        if (name.isEmpty()) showJoinDialog(difficulty);
+        else startMatching(difficulty, name);
     }
 
-    private void startMatching(Difficulty difficulty, String name, String url) {
+    private void startMatching(Difficulty difficulty, String name) {
+        String url = BuildConfig.MATCH_SERVER_URL.trim();
+        if (!MatchClient.isValidUrl(url) || (!BuildConfig.DEBUG && !url.startsWith("wss://"))) {
+            Log.e("DifficultyActivity", "Invalid match server URL for this build");
+            showMatchError(difficulty, name);
+            return;
+        }
+
         GameDialog dialog = GameDialog.forStatus(this, R.string.match_wait_title, R.string.match_cancel);
         matchDialog = dialog;
         dialog.setMessage(getString(R.string.match_connecting));
@@ -233,14 +217,14 @@ public class DifficultyActivity extends Activity {
             @Override
             public void onMatchDisconnected(boolean opponentLeft) {
                 cancelMatching();
-                showMatchError(difficulty, name, url);
+                showMatchError(difficulty, name);
             }
         });
         waitingMatch.join(url, name, difficulty.key);
     }
 
-    private void showMatchError(Difficulty difficulty, String name, String url) {
-        GameDialog dialog = new GameDialog(this, R.string.match_interrupted,
+    private void showMatchError(Difficulty difficulty, String name) {
+        GameDialog dialog = new GameDialog(this, R.string.match_error,
                 R.string.dialog_cancel, R.string.match_retry);
         matchDialog = dialog;
         dialog.setMessage(getString(R.string.match_connection_failed));
@@ -249,7 +233,7 @@ public class DifficultyActivity extends Activity {
         });
         dialog.primary.setOnClickListener(view -> {
             dismissMatchDialog();
-            startMatching(difficulty, name, url);
+            startMatching(difficulty, name);
         });
         dialog.show();
     }

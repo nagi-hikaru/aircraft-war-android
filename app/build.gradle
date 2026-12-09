@@ -2,6 +2,9 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+def debugMatchServerUrl = providers.gradleProperty('matchServerUrl').orElse('ws://10.0.2.2:8888/ws')
+def releaseMatchServerUrl = providers.gradleProperty('matchReleaseServerUrl').orElse('')
+
 android {
     namespace 'edu.hitsz'
     compileSdk {
@@ -20,8 +23,16 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            buildConfigField 'String', 'MATCH_SERVER_URL', groovy.json.JsonOutput.toJson(debugMatchServerUrl.get())
+        }
         release {
+            buildConfigField 'String', 'MATCH_SERVER_URL', groovy.json.JsonOutput.toJson(releaseMatchServerUrl.get())
             optimization {
                 enable false
             }

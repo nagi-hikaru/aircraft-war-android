@@ -45,19 +45,6 @@
             android:textSize="16sp"
             android:visibility="gone" />
 
-        <EditText
-            android:id="@+id/dialog_server_url"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="#6EDCFF"
-            android:hint="@string/match_server_url"
-            android:inputType="textUri"
-            android:singleLine="true"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#A6C6E6"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/dialog_actions"
             android:layout_width="match_parent"

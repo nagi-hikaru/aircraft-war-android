@@ -10,11 +10,14 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 
 import edu.hitsz.R;
 
 public class GameModeActivity extends Activity {
+    private ImageButton audioButton;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -36,6 +39,13 @@ public class GameModeActivity extends Activity {
         View online = findViewById(R.id.button_mode_online);
         MenuArtwork.setSprite(local, spriteSheet, new Rect(106, 0, 1796, 414));
         MenuArtwork.setSprite(online, spriteSheet, new Rect(106, 414, 1796, 827));
+
+        View settingsButton = findViewById(R.id.button_mode_settings);
+        audioButton = findViewById(R.id.button_mode_audio);
+        Bitmap home = BitmapFactory.decodeResource(getResources(), R.drawable.home_arcade);
+        MenuArtwork.configureCornerButtons(settingsButton, audioButton, home);
+        float homeWidth = home.getWidth();
+        float homeHeight = home.getHeight();
 
         View back = findViewById(R.id.button_mode_back);
         Bitmap difficulty = BitmapFactory.decodeResource(getResources(), R.drawable.difficulty_arcade);
@@ -59,6 +69,10 @@ public class GameModeActivity extends Activity {
             float y = (height - drawnHeight) / 2f;
 
             place(decorations, x, y, drawnWidth, drawnHeight, 0f, 0f, 1f, 1f);
+            place(settingsButton, x, y, drawnWidth, drawnHeight,
+                    21f / homeWidth, 20f / homeHeight, 112f / homeWidth, 100f / homeHeight);
+            place(audioButton, x, y, drawnWidth, drawnHeight,
+                    831f / homeWidth, 20f / homeHeight, 919f / homeWidth, 100f / homeHeight);
             place(local, x, y, drawnWidth, drawnHeight, .035f, .362f, .925f, .492f);
             place(online, x, y, drawnWidth, drawnHeight, .075f, .509f, .965f, .639f);
             place(back, x, y, drawnWidth, drawnHeight, .021f, .930f, .216f, .984f);
@@ -66,6 +80,12 @@ public class GameModeActivity extends Activity {
         findViewById(R.id.button_mode_local).setOnClickListener(view -> openDifficulty(false));
         findViewById(R.id.button_mode_online).setOnClickListener(view -> openDifficulty(true));
         findViewById(R.id.button_mode_back).setOnClickListener(view -> finish());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        MenuArtwork.refreshAudioButton(audioButton);
     }
 
     private void place(View view, float x, float y, float width, float height,

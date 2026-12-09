@@ -71,12 +71,6 @@ final class GameDialog extends Dialog {
         return playerName;
     }
 
-    EditText showServerUrlInput() {
-        EditText input = findViewById(R.id.dialog_server_url);
-        input.setVisibility(View.VISIBLE);
-        return input;
-    }
-
     @Override
     protected void onStart() {
         super.onStart();
