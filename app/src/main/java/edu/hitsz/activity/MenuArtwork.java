@@ -3,19 +3,27 @@ package edu.hitsz.activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
@@ -24,11 +32,139 @@ final class MenuArtwork {
     private static final int[] CORNER_OUTLINE = {
             22, 2, 80, 2, 99, 23, 99, 72, 80, 94, 20, 94, 2, 72, 2, 23
     };
+    private static final int[] DIFFICULTY_OUTLINE = {
+            0, 48, 9, 1, 23, 1, 25, 7, 92, 7, 100, 48, 92, 99, 9, 99
+    };
+    private static final Rect LOGO_REGION = new Rect(22, 48, 919, 400);
+    private static final Rect SETTINGS_REGION = new Rect(21, 20, 112, 100);
+    private static final Rect AUDIO_REGION = new Rect(831, 20, 919, 100);
+    private static final Rect START_REGION = new Rect(106, 658, 835, 843);
+    private static final Rect RANK_REGION = new Rect(143, 853, 800, 1021);
+    private static final Rect BACK_REGION = new Rect(20, 1555, 203, 1645);
+    private static final Rect RANK_PANEL_REGION = new Rect(20, 226, 921, 1373);
 
     private MenuArtwork() {}
 
-    static void configureAudioButton(ImageButton audio, Bitmap home) {
-        setArtwork(audio, home, new Rect(831, 20, 919, 100), CORNER_OUTLINE);
+    static void bind(FrameLayout artFrame) {
+        Bitmap home = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.home_arcade);
+        Bitmap modes = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.game_mode_buttons);
+        Bitmap difficulty = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.difficulty_arcade);
+        ImageView background = artFrame.findViewById(R.id.menu_background);
+        ImageView logo = artFrame.findViewById(R.id.menu_home_logo);
+        logo.setImageBitmap(cropLogo(home));
+
+        setArtwork(artFrame.findViewById(R.id.button_home_settings), home, SETTINGS_REGION, CORNER_OUTLINE);
+        configureAudioButton(artFrame.findViewById(R.id.button_home_audio), home);
+        setArtwork(artFrame.findViewById(R.id.button_start), home, START_REGION,
+                0, 50, 9, 8, 11, 1, 89, 1, 92, 5, 100, 50, 100, 56, 93, 91, 91, 98, 10, 98, 7, 90, 0, 59);
+        setArtwork(artFrame.findViewById(R.id.button_rank), home, RANK_REGION,
+                0, 45, 8, 8, 10, 3, 89, 3, 91, 8, 100, 45, 100, 55, 92, 92, 90, 98, 10, 98, 7, 93, 0, 56);
+        setSprite(artFrame.findViewById(R.id.button_mode_local), modes, new Rect(106, 0, 1796, 414));
+        setSprite(artFrame.findViewById(R.id.button_mode_online), modes, new Rect(106, 414, 1796, 827));
+        setArtwork(artFrame.findViewById(R.id.button_easy), difficulty,
+                new Rect(91, 510, 855, 701), DIFFICULTY_OUTLINE);
+        setArtwork(artFrame.findViewById(R.id.button_medium), difficulty,
+                new Rect(91, 732, 855, 924), DIFFICULTY_OUTLINE);
+        setArtwork(artFrame.findViewById(R.id.button_hell), difficulty,
+                new Rect(90, 952, 856, 1148), DIFFICULTY_OUTLINE);
+        setArtwork(artFrame.findViewById(R.id.button_menu_back), difficulty, BACK_REGION,
+                10, 13, 89, 13, 99, 37, 99, 60, 89, 84, 10, 84, 1, 60, 1, 37);
+
+        int artWidth = home.getWidth();
+        int artHeight = home.getHeight();
+        artFrame.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            int width = right - left;
+            int height = bottom - top;
+            if (width <= 0 || height <= 0) return;
+
+            boolean portrait = height >= width;
+            background.setScaleType(portrait ? ImageView.ScaleType.FIT_XY : ImageView.ScaleType.FIT_CENTER);
+            float scale = Math.min(width / (float) artWidth, height / (float) artHeight);
+            float scaleX = portrait ? width / (float) artWidth : scale;
+            float scaleY = portrait ? height / (float) artHeight : scale;
+            float x = (width - artWidth * scaleX) / 2f;
+            float y = (height - artHeight * scaleY) / 2f;
+
+            place(artFrame, R.id.menu_home_logo, x, y, scaleX, scaleY, LOGO_REGION);
+            place(artFrame, R.id.button_home_settings, x, y, scaleX, scaleY, SETTINGS_REGION);
+            place(artFrame, R.id.button_home_audio, x, y, scaleX, scaleY, AUDIO_REGION);
+            place(artFrame, R.id.button_start, x, y, scaleX, scaleY, START_REGION);
+            place(artFrame, R.id.button_rank, x, y, scaleX, scaleY, RANK_REGION);
+            place(artFrame, R.id.game_mode_decorations, x, y, scaleX, scaleY, new Rect(0, 0, artWidth, artHeight));
+            place(artFrame, R.id.button_mode_local, x, y, scaleX, scaleY, new Rect(33, 605, 870, 823));
+            place(artFrame, R.id.button_mode_online, x, y, scaleX, scaleY, new Rect(71, 851, 908, 1068));
+            place(artFrame, R.id.button_easy, x, y, scaleX, scaleY, new Rect(91, 538, 855, 702));
+            place(artFrame, R.id.button_medium, x, y, scaleX, scaleY, new Rect(91, 719, 855, 883));
+            place(artFrame, R.id.button_hell, x, y, scaleX, scaleY, new Rect(90, 900, 856, 1064));
+            place(artFrame, R.id.rank_panel_art, x, y, scaleX, scaleY, RANK_PANEL_REGION);
+            place(artFrame, R.id.rank_difficulty_tabs, x, y, scaleX, scaleY, new Rect(37, 350, 905, 447));
+            place(artFrame, R.id.rank_header, x, y, scaleX, scaleY, new Rect(37, 460, 905, 516));
+            place(artFrame, R.id.lv_rank, x, y, scaleX, scaleY, new Rect(39, 530, 903, 1195));
+            place(artFrame, R.id.rank_empty, x, y, scaleX, scaleY, new Rect(39, 530, 903, 1195));
+            place(artFrame, R.id.rank_personal, x, y, scaleX, scaleY, new Rect(38, 1209, 904, 1340));
+            place(artFrame, R.id.button_menu_back, x, y, scaleX, scaleY, BACK_REGION);
+        });
+    }
+
+    static void bindRankPanel(ImageView panel) {
+        Bitmap source = BitmapFactory.decodeResource(panel.getResources(), R.drawable.rank_backdrop);
+        int[] outline = {
+                235, 278, 274, 228, 645, 228, 682, 278, 652, 320, 766, 320, 775, 331,
+                838, 331, 846, 335, 888, 335, 920, 367, 920, 1327, 893, 1350, 858, 1350,
+                850, 1359, 715, 1359, 701, 1372, 201, 1372, 187, 1359, 101, 1359,
+                91, 1350, 54, 1350, 22, 1326, 22, 370, 59, 334, 116, 334, 131, 320, 269, 320
+        };
+        Path shape = new Path();
+        shape.moveTo(outline[0], outline[1]);
+        for (int i = 2; i < outline.length; i += 2) {
+            shape.lineTo(outline[i], outline[i + 1]);
+        }
+        shape.close();
+        shape.offset(-RANK_PANEL_REGION.left, -RANK_PANEL_REGION.top);
+        panel.setImageBitmap(clipArtwork(source, RANK_PANEL_REGION, shape));
+    }
+
+    private static Bitmap cropLogo(Bitmap source) {
+        int width = LOGO_REGION.width();
+        int height = LOGO_REGION.height();
+        Rect bounds = new Rect(0, 0, width, height);
+        Bitmap logo = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(logo);
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(source, LOGO_REGION, bounds, paint);
+
+        // Feather the original logo artwork into the common backdrop at the crop edges.
+        int[] colors = {Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT};
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        paint.setShader(new LinearGradient(0, 0, width, 0, colors,
+                new float[]{0, .027f, .973f, 1}, Shader.TileMode.CLAMP));
+        canvas.drawRect(bounds, paint);
+        paint.setShader(new LinearGradient(0, 0, 0, height, colors,
+                new float[]{0, .07f, .93f, 1}, Shader.TileMode.CLAMP));
+        canvas.drawRect(bounds, paint);
+        return logo;
+    }
+
+    private static void place(View root, int id, float x, float y, float scaleX, float scaleY, Rect region) {
+        View control = root.findViewById(id);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) control.getLayoutParams();
+        int left = Math.round(x + region.left * scaleX);
+        int top = Math.round(y + region.top * scaleY);
+        int width = Math.round(x + region.right * scaleX) - left;
+        int height = Math.round(y + region.bottom * scaleY) - top;
+        if (params.leftMargin == left && params.topMargin == top
+                && params.width == width && params.height == height) return;
+        params.leftMargin = left;
+        params.topMargin = top;
+        params.width = width;
+        params.height = height;
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        control.setLayoutParams(params);
+    }
+
+    private static void configureAudioButton(ImageButton audio, Bitmap home) {
+        setArtwork(audio, home, AUDIO_REGION, CORNER_OUTLINE);
         audio.setOnClickListener(view -> {
             Context context = view.getContext();
             GameAudioSettings.setEnabled(context, !GameAudioSettings.isEnabled(context));
@@ -43,7 +179,7 @@ final class MenuArtwork {
         audio.setContentDescription(context.getString(enabled ? R.string.game_mute : R.string.game_unmute));
     }
 
-    static void setArtwork(View button, Bitmap source, Rect region, int... points) {
+    private static void setArtwork(View button, Bitmap source, Rect region, int... points) {
         int width = region.width();
         int height = region.height();
         Path outline = new Path();
@@ -53,7 +189,14 @@ final class MenuArtwork {
         }
         outline.close();
 
-        Bitmap artwork = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Bitmap artwork = clipArtwork(source, region, outline);
+        ShapeDrawable mask = new ShapeDrawable(new PathShape(outline, width, height));
+        button.setBackground(new BitmapDrawable(button.getResources(), artwork));
+        button.setForeground(new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask));
+    }
+
+    private static Bitmap clipArtwork(Bitmap source, Rect region, Path outline) {
+        Bitmap artwork = Bitmap.createBitmap(region.width(), region.height(), Bitmap.Config.ARGB_8888);
         BitmapShader shader = new BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         Matrix offset = new Matrix();
         offset.setTranslate(-region.left, -region.top);
@@ -61,13 +204,10 @@ final class MenuArtwork {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         paint.setShader(shader);
         new Canvas(artwork).drawPath(outline, paint);
-
-        ShapeDrawable mask = new ShapeDrawable(new PathShape(outline, width, height));
-        button.setBackground(new BitmapDrawable(button.getResources(), artwork));
-        button.setForeground(new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask));
+        return artwork;
     }
 
-    static void setSprite(View button, Bitmap source, Rect region) {
+    private static void setSprite(View button, Bitmap source, Rect region) {
         Bitmap sprite = Bitmap.createBitmap(source, region.left, region.top, region.width(), region.height());
         BitmapDrawable artwork = new BitmapDrawable(button.getResources(), sprite);
         button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), artwork, null));

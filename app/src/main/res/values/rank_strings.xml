@@ -7,7 +7,6 @@
     <string name="rank_empty">暂无成绩</string>
     <string name="rank_personal_title">我的排名</string>
     <string name="rank_personal_empty">暂无个人成绩</string>
-    <string name="rank_back">返回菜单</string>
     <string name="rank_delete">删除</string>
     <string name="rank_delete_title">删除成绩</string>
     <string name="rank_delete_message">确定删除 %1$s 的 %2$d 分成绩吗？</string>

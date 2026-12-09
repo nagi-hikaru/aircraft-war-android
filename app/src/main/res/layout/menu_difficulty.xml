@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:accessibilityPaneTitle="@string/choose_difficulty">
+
+    <Button
+        android:id="@+id/button_easy"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/difficulty_easy" />
+
+    <Button
+        android:id="@+id/button_medium"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/difficulty_medium" />
+
+    <Button
+        android:id="@+id/button_hell"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/difficulty_hell" />
+</FrameLayout>

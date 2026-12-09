@@ -355,8 +355,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             recreate();
         });
         resultDialog.setMessage(getString(R.string.game_over_score, finalScore));
-        resultDialog.secondary.setOnClickListener(view ->
-                navigateUpTo(new Intent(this, MainActivity.class)));
+        resultDialog.secondary.setOnClickListener(view -> startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         resultDialog.primary.setOnClickListener(view -> saveScore());
         resultDialog.setCancelable(false);
         resultDialog.show();
@@ -401,9 +401,11 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     }
 
     private void openRanking() {
-        startActivity(new Intent(this, RankActivity.class)
+        startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_SHOW_RANK, true)
                 .putExtra(Difficulty.EXTRA, difficulty.key)
-                .putExtra(RankActivity.EXTRA_PLAYER_NAME, savedPlayerName));
+                .putExtra(MainActivity.EXTRA_RANK_PLAYER_NAME, savedPlayerName));
         finish();
     }
 }

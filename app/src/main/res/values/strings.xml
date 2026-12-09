@@ -7,6 +7,7 @@
     <string name="player_name_required">用户名不能为空</string>
     <string name="player_open_settings">去设置</string>
     <string name="choose_difficulty">选择难度</string>
+    <string name="menu_back">返回上一页</string>
     <string name="difficulty_easy">简单</string>
     <string name="difficulty_medium">普通</string>
     <string name="difficulty_hell">地狱</string>

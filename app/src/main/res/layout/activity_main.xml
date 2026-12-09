@@ -1,64 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/menu_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#061533">
 
     <FrameLayout
-        android:id="@+id/menu_root"
+        android:id="@+id/menu_art_frame"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <FrameLayout
-            android:id="@+id/home_art_frame"
+        <ImageView
+            android:id="@+id/menu_background"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/difficulty_backdrop" />
+
+        <ViewFlipper
+            android:id="@+id/menu_pages"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <ImageView
-                android:id="@+id/home_art"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/home_title"
-                android:scaleType="fitCenter"
-                android:src="@drawable/home_arcade" />
+            <include layout="@layout/menu_home" />
 
-            <ImageButton
-                android:id="@+id/button_home_settings"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:contentDescription="@string/home_settings"
-                android:enabled="false" />
+            <include layout="@layout/menu_mode" />
 
-            <ImageButton
-                android:id="@+id/button_home_audio"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:contentDescription="@string/game_mute"
-                android:foreground="@drawable/home_audio_touch"
-                android:padding="0dp"
-                android:scaleType="fitXY" />
+            <include layout="@layout/menu_difficulty" />
 
-            <Button
-                android:id="@+id/button_start"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:contentDescription="@string/home_start"
-                android:foreground="@drawable/home_start_touch"
-                android:minHeight="0dp"
-                android:minWidth="0dp" />
+            <include layout="@layout/menu_rank" />
+        </ViewFlipper>
 
-            <Button
-                android:id="@+id/button_rank"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@null"
-                android:contentDescription="@string/rank_title"
-                android:foreground="@drawable/home_rank_touch"
-                android:minHeight="0dp"
-                android:minWidth="0dp" />
-        </FrameLayout>
+        <ImageButton
+            android:id="@+id/button_home_audio"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/game_mute"
+            android:padding="0dp"
+            android:scaleType="fitXY" />
+
+        <Button
+            android:id="@+id/button_menu_back"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="@string/menu_back"
+            android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>

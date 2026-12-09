@@ -14,18 +14,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar2026">
         <activity
-            android:name=".activity.RankActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".activity.DifficultyActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".activity.GameModeActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".activity.GameActivity"
             android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout"
             android:exported="false" />
