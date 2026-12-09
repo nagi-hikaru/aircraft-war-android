@@ -277,7 +277,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             case LOSS: title = R.string.match_loss; break;
             default: title = R.string.match_draw; break;
         }
-        endMatch(title, getString(R.string.match_result_scores, score, opponentName, opponentScore));
+        endMatch(title, getString(R.string.match_result_scores, score, opponentScore));
     }
 
     @Override
@@ -310,6 +310,11 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private void showMatchEnd() {
         if (!visible || isFinishing() || matchDialog != null) return;
         matchDialog = new GameDialog(this, matchEndTitle, R.string.match_back, R.string.match_retry);
+        if (matchEndTitle == R.string.match_win) {
+            matchDialog.setHeadingColor(R.color.match_result_win);
+        } else if (matchEndTitle == R.string.match_loss) {
+            matchDialog.setHeadingColor(R.color.match_result_loss);
+        }
         matchDialog.setMessage(matchEndMessage);
         matchDialog.secondary.setOnClickListener(view -> finish());
         matchDialog.primary.setOnClickListener(view -> {

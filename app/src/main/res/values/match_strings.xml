@@ -7,10 +7,10 @@
     <string name="match_waiting">正在等待同难度的对手…</string>
     <string name="match_cancel">取消匹配</string>
     <string name="match_opponent_score">对手 %1$s：%2$d</string>
-    <string name="match_win">联机胜利</string>
-    <string name="match_loss">联机失败</string>
-    <string name="match_draw">联机平局</string>
-    <string name="match_result_scores">我的分数：%1$d\n%2$s：%3$d</string>
+    <string name="match_win">胜利</string>
+    <string name="match_loss">失败</string>
+    <string name="match_draw">平局</string>
+    <string name="match_result_scores">我的分数：%1$d\n对手分数：%2$d</string>
     <string name="match_interrupted">联机已结束</string>
     <string name="match_opponent_left">对手已离开对局。</string>
     <string name="match_connection_lost">与服务器的连接已断开。</string>

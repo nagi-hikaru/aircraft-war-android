@@ -81,6 +81,11 @@ final class GameDialog extends Dialog {
         setCanceledOnTouchOutside(false);
     }
 
+    void setHeadingColor(int colorResource) {
+        TextView heading = findViewById(R.id.dialog_title);
+        heading.setTextColor(getContext().getColor(colorResource));
+    }
+
     void setMessage(CharSequence text) {
         message.setText(text);
         message.setVisibility(View.VISIBLE);
