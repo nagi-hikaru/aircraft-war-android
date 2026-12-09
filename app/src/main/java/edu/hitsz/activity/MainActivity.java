@@ -149,13 +149,13 @@ public class MainActivity extends ComponentActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (artwork != null) {
-            artwork.setEdgeAnimationRunning(hasFocus && pages.getDisplayedChild() != RANK);
+            artwork.setAnimationRunning(hasFocus);
         }
     }
 
     @Override
     protected void onStop() {
-        artwork.setEdgeAnimationRunning(false);
+        artwork.setAnimationRunning(false);
         matching.cancel();
         super.onStop();
     }
@@ -171,7 +171,7 @@ public class MainActivity extends ComponentActivity {
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
-        artwork.setEdgeAnimationRunning(hasWindowFocus() && page != RANK);
+        artwork.setButtonGlowEnabled(page != RANK);
         updateBackButton();
     }
 

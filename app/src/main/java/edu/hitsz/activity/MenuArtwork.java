@@ -63,20 +63,31 @@ final class MenuArtwork {
     private static final Rect RANK_PANEL_REGION = new Rect(20, 226, 921, 1373);
 
     private final List<MenuEdgeGlow> edgeGlows = new ArrayList<>();
-    private final ValueAnimator edgeAnimator = ValueAnimator.ofFloat(0f, 1f);
+    private final ValueAnimator menuAnimator = ValueAnimator.ofFloat(0f, 1f);
+    private final ImageView background;
+    private final MenuFighterView fighter;
+    private Bitmap animatedBackdrop;
+    private boolean fighterLayerEnabled;
+    private boolean buttonGlowEnabled = true;
+    private float animationProgress;
 
     MenuArtwork(FrameLayout artFrame) {
-        edgeAnimator.setDuration(12600);
-        edgeAnimator.setRepeatCount(ValueAnimator.INFINITE);
-        edgeAnimator.setInterpolator(new LinearInterpolator());
-        edgeAnimator.addUpdateListener(animation -> {
-            float progress = (float) animation.getAnimatedValue();
-            for (MenuEdgeGlow glow : edgeGlows) glow.update(progress);
+        background = artFrame.findViewById(R.id.menu_background);
+        fighter = artFrame.findViewById(R.id.menu_fighter);
+        setFighterLayerEnabled(ValueAnimator.areAnimatorsEnabled());
+        menuAnimator.setDuration(12600);
+        menuAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        menuAnimator.setInterpolator(new LinearInterpolator());
+        menuAnimator.addUpdateListener(animation -> {
+            animationProgress = (float) animation.getAnimatedValue();
+            fighter.update(animationProgress);
+            if (buttonGlowEnabled) {
+                for (MenuEdgeGlow glow : edgeGlows) glow.update(animationProgress);
+            }
         });
 
         Bitmap home = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.home_arcade);
         Bitmap difficulty = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.difficulty_arcade);
-        ImageView background = artFrame.findViewById(R.id.menu_background);
         ImageView logo = artFrame.findViewById(R.id.menu_home_logo);
         logo.setImageBitmap(cropLogo(home));
 
@@ -103,6 +114,7 @@ final class MenuArtwork {
 
         int artWidth = home.getWidth();
         int artHeight = home.getHeight();
+        Rect scene = new Rect(0, 0, artWidth, artHeight);
         artFrame.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> {
             int width = right - left;
@@ -117,6 +129,7 @@ final class MenuArtwork {
             float x = (width - artWidth * scaleX) / 2f;
             float y = (height - artHeight * scaleY) / 2f;
 
+            place(artFrame, R.id.menu_fighter, x, y, scaleX, scaleY, scene);
             place(artFrame, R.id.menu_home_logo, x, y, scaleX, scaleY, LOGO_REGION);
             place(artFrame, R.id.button_home_settings, x, y, scaleX, scaleY, SETTINGS_REGION);
             place(artFrame, R.id.button_home_audio, x, y, scaleX, scaleY, AUDIO_REGION);
@@ -139,13 +152,62 @@ final class MenuArtwork {
         });
     }
 
-    void setEdgeAnimationRunning(boolean running) {
-        if (running && ValueAnimator.areAnimatorsEnabled()) {
-            if (!edgeAnimator.isStarted()) edgeAnimator.start();
-        } else if (edgeAnimator.isStarted()) {
-            edgeAnimator.cancel();
+    void setAnimationRunning(boolean running) {
+        boolean allowMotion = ValueAnimator.areAnimatorsEnabled();
+        setFighterLayerEnabled(allowMotion);
+        if (running && allowMotion) {
+            if (!menuAnimator.isStarted()) {
+                float resumeAt = animationProgress;
+                menuAnimator.start();
+                menuAnimator.setCurrentFraction(resumeAt);
+            }
+        } else if (menuAnimator.isStarted()) {
+            menuAnimator.cancel();
             for (MenuEdgeGlow glow : edgeGlows) glow.clear();
         }
+    }
+
+    void setButtonGlowEnabled(boolean enabled) {
+        if (buttonGlowEnabled == enabled) return;
+        buttonGlowEnabled = enabled;
+        if (!enabled) {
+            for (MenuEdgeGlow glow : edgeGlows) glow.clear();
+        }
+    }
+
+    private void setFighterLayerEnabled(boolean enabled) {
+        if (fighterLayerEnabled == enabled) return;
+        fighterLayerEnabled = enabled;
+        if (enabled) {
+            if (animatedBackdrop == null) animatedBackdrop = createAnimatedBackdrop();
+            background.setImageBitmap(animatedBackdrop);
+        } else {
+            background.setImageResource(R.drawable.difficulty_backdrop);
+        }
+        fighter.setVisibility(enabled ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private Bitmap createAnimatedBackdrop() {
+        Bitmap original = BitmapFactory.decodeResource(background.getResources(), R.drawable.difficulty_backdrop);
+        Bitmap clean = BitmapFactory.decodeResource(background.getResources(), R.drawable.menu_backdrop);
+        Bitmap backdrop = Bitmap.createBitmap(original.getWidth(), original.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(backdrop);
+        Rect bounds = new Rect(0, 0, backdrop.getWidth(), backdrop.getHeight());
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(clean, null, bounds, paint);
+
+        // Keep the original upper scene and feather into the clean plate above the fighter.
+        Rect upperScene = new Rect(0, 0, bounds.right, 980);
+        Rect transition = new Rect(0, upperScene.bottom, bounds.right, 1060);
+        canvas.drawBitmap(original, upperScene, upperScene, paint);
+        int layer = canvas.saveLayer(transition.left, transition.top, transition.right, transition.bottom, null);
+        canvas.drawBitmap(original, transition, transition, paint);
+        paint.setShader(new LinearGradient(0, transition.top, 0, transition.bottom,
+                Color.WHITE, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        canvas.drawRect(transition, paint);
+        canvas.restoreToCount(layer);
+        return backdrop;
     }
 
     static void bindRankPanel(ImageView panel) {

@@ -18,6 +18,13 @@
             android:scaleType="fitCenter"
             android:src="@drawable/difficulty_backdrop" />
 
+        <edu.hitsz.activity.MenuFighterView
+            android:id="@+id/menu_fighter"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
+
         <ViewFlipper
             android:id="@+id/menu_pages"
             android:layout_width="match_parent"
