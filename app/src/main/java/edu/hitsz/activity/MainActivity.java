@@ -54,6 +54,7 @@ public class MainActivity extends ComponentActivity {
             });
 
     private ViewFlipper pages;
+    private MenuArtwork artwork;
     private ImageButton audioButton;
     private View backButton;
     private View startButton;
@@ -85,7 +86,7 @@ public class MainActivity extends ComponentActivity {
         startButton = findViewById(R.id.button_start);
         singlePlayerButton = findViewById(R.id.button_mode_local);
         multiplayerButton = findViewById(R.id.button_mode_online);
-        MenuArtwork.bind(findViewById(R.id.menu_art_frame));
+        artwork = new MenuArtwork(findViewById(R.id.menu_art_frame));
         matching = new MenuMatch(this, onlineGame::launch);
         getOnBackPressedDispatcher().addCallback(this, menuBack);
 
@@ -145,7 +146,16 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (artwork != null) {
+            artwork.setEdgeAnimationRunning(hasFocus && pages.getDisplayedChild() != RANK);
+        }
+    }
+
+    @Override
     protected void onStop() {
+        artwork.setEdgeAnimationRunning(false);
         matching.cancel();
         super.onStop();
     }
@@ -161,6 +171,7 @@ public class MainActivity extends ComponentActivity {
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
+        artwork.setEdgeAnimationRunning(hasWindowFocus() && page != RANK);
         updateBackButton();
     }
 

@@ -1,5 +1,6 @@
 package edu.hitsz.activity;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -17,19 +18,27 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
 
 final class MenuArtwork {
+    private static final int GOLD_GLOW = 0xFFFFBB58;
+    private static final int BLUE_GLOW = 0xFF66D7FF;
     private static final int[] CORNER_OUTLINE = {
             22, 2, 80, 2, 99, 23, 99, 72, 80, 94, 20, 94, 2, 72, 2, 23
     };
@@ -53,20 +62,30 @@ final class MenuArtwork {
     private static final Rect BACK_REGION = new Rect(20, 1555, 203, 1645);
     private static final Rect RANK_PANEL_REGION = new Rect(20, 226, 921, 1373);
 
-    private MenuArtwork() {}
+    private final List<MenuEdgeGlow> edgeGlows = new ArrayList<>();
+    private final ValueAnimator edgeAnimator = ValueAnimator.ofFloat(0f, 1f);
 
-    static void bind(FrameLayout artFrame) {
+    MenuArtwork(FrameLayout artFrame) {
+        edgeAnimator.setDuration(12600);
+        edgeAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        edgeAnimator.setInterpolator(new LinearInterpolator());
+        edgeAnimator.addUpdateListener(animation -> {
+            float progress = (float) animation.getAnimatedValue();
+            for (MenuEdgeGlow glow : edgeGlows) glow.update(progress);
+        });
+
         Bitmap home = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.home_arcade);
         Bitmap difficulty = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.difficulty_arcade);
         ImageView background = artFrame.findViewById(R.id.menu_background);
         ImageView logo = artFrame.findViewById(R.id.menu_home_logo);
         logo.setImageBitmap(cropLogo(home));
 
-        setArtwork(artFrame.findViewById(R.id.button_home_settings), home, SETTINGS_REGION, CORNER_OUTLINE);
+        setArtwork(artFrame.findViewById(R.id.button_home_settings), home, SETTINGS_REGION,
+                BLUE_GLOW, CORNER_OUTLINE);
         configureAudioButton(artFrame.findViewById(R.id.button_home_audio), home);
-        setArtwork(artFrame.findViewById(R.id.button_start), home, START_REGION,
+        setArtwork(artFrame.findViewById(R.id.button_start), home, START_REGION, GOLD_GLOW,
                 0, 50, 9, 8, 11, 1, 89, 1, 92, 5, 100, 50, 100, 56, 93, 91, 91, 98, 10, 98, 7, 90, 0, 59);
-        setArtwork(artFrame.findViewById(R.id.button_rank), home, RANK_REGION,
+        setArtwork(artFrame.findViewById(R.id.button_rank), home, RANK_REGION, BLUE_GLOW,
                 0, 45, 8, 8, 10, 3, 89, 3, 91, 8, 100, 45, 100, 55, 92, 92, 90, 98, 10, 98, 7, 93, 0, 56);
         ModeButton singlePlayer = artFrame.findViewById(R.id.button_mode_local);
         ModeButton multiplayer = artFrame.findViewById(R.id.button_mode_online);
@@ -74,12 +93,12 @@ final class MenuArtwork {
         setModeArtwork(singlePlayer, home, hero, false);
         setModeArtwork(multiplayer, home, hero, true);
         setArtwork(artFrame.findViewById(R.id.button_easy), difficulty,
-                new Rect(91, 510, 855, 701), DIFFICULTY_OUTLINE);
+                new Rect(91, 510, 855, 701), 0xFF67FFB1, DIFFICULTY_OUTLINE);
         setArtwork(artFrame.findViewById(R.id.button_medium), difficulty,
-                new Rect(91, 732, 855, 924), DIFFICULTY_OUTLINE);
+                new Rect(91, 732, 855, 924), BLUE_GLOW, DIFFICULTY_OUTLINE);
         setArtwork(artFrame.findViewById(R.id.button_hell), difficulty,
-                new Rect(90, 952, 856, 1148), DIFFICULTY_OUTLINE);
-        setArtwork(artFrame.findViewById(R.id.button_menu_back), difficulty, BACK_REGION,
+                new Rect(90, 952, 856, 1148), 0xFFFF8069, DIFFICULTY_OUTLINE);
+        setArtwork(artFrame.findViewById(R.id.button_menu_back), difficulty, BACK_REGION, BLUE_GLOW,
                 10, 13, 89, 13, 99, 37, 99, 60, 89, 84, 10, 84, 1, 60, 1, 37);
 
         int artWidth = home.getWidth();
@@ -118,6 +137,15 @@ final class MenuArtwork {
             place(artFrame, R.id.rank_personal, x, y, scaleX, scaleY, new Rect(38, 1209, 904, 1340));
             place(artFrame, R.id.button_menu_back, x, y, scaleX, scaleY, BACK_REGION);
         });
+    }
+
+    void setEdgeAnimationRunning(boolean running) {
+        if (running && ValueAnimator.areAnimatorsEnabled()) {
+            if (!edgeAnimator.isStarted()) edgeAnimator.start();
+        } else if (edgeAnimator.isStarted()) {
+            edgeAnimator.cancel();
+            for (MenuEdgeGlow glow : edgeGlows) glow.clear();
+        }
     }
 
     static void bindRankPanel(ImageView panel) {
@@ -176,8 +204,8 @@ final class MenuArtwork {
         control.setLayoutParams(params);
     }
 
-    private static void configureAudioButton(ImageButton audio, Bitmap home) {
-        setArtwork(audio, home, AUDIO_REGION, CORNER_OUTLINE);
+    private void configureAudioButton(ImageButton audio, Bitmap home) {
+        setArtwork(audio, home, AUDIO_REGION, BLUE_GLOW, CORNER_OUTLINE);
         audio.setOnClickListener(view -> {
             Context context = view.getContext();
             GameAudioSettings.setEnabled(context, !GameAudioSettings.isEnabled(context));
@@ -192,7 +220,7 @@ final class MenuArtwork {
         audio.setContentDescription(context.getString(enabled ? R.string.game_mute : R.string.game_unmute));
     }
 
-    private static void setArtwork(View button, Bitmap source, Rect region, int... points) {
+    private void setArtwork(View button, Bitmap source, Rect region, int glowColor, int... points) {
         int width = region.width();
         int height = region.height();
         Path outline = new Path();
@@ -202,10 +230,10 @@ final class MenuArtwork {
         }
         outline.close();
 
-        setButtonArtwork(button, clipArtwork(source, region, outline), outline);
+        setButtonArtwork(button, clipArtwork(source, region, outline), outline, glowColor);
     }
 
-    private static void setModeArtwork(ModeButton button, Bitmap home, Bitmap hero, boolean online) {
+    private void setModeArtwork(ModeButton button, Bitmap home, Bitmap hero, boolean online) {
         Rect source = START_REGION;
         Rect position = online ? MULTIPLAYER_REGION : SINGLE_PLAYER_REGION;
         int width = position.width();
@@ -256,7 +284,7 @@ final class MenuArtwork {
         drawModePlanes(canvas, paint, hero, online);
         drawModeCrack(canvas, paint, crack, online);
         button.setTouchOutline(outline, width, height);
-        setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline);
+        setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, GOLD_GLOW);
     }
 
     private static void drawModePlanes(Canvas canvas, Paint paint, Bitmap hero, boolean online) {
@@ -287,10 +315,13 @@ final class MenuArtwork {
         canvas.restore();
     }
 
-    private static void setButtonArtwork(View button, Bitmap artwork, Path outline) {
+    private void setButtonArtwork(View button, Bitmap artwork, Path outline, int glowColor) {
         ShapeDrawable mask = new ShapeDrawable(new PathShape(outline, artwork.getWidth(), artwork.getHeight()));
+        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask);
+        MenuEdgeGlow glow = new MenuEdgeGlow(button, outline, artwork.getWidth(), artwork.getHeight(), glowColor);
+        edgeGlows.add(glow);
         button.setBackground(new BitmapDrawable(button.getResources(), artwork));
-        button.setForeground(new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask));
+        button.setForeground(new LayerDrawable(new Drawable[]{glow, ripple}));
     }
 
     private static Bitmap clipArtwork(Bitmap source, Rect region, Path outline) {
