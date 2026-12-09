@@ -24,6 +24,22 @@
         android:layout_height="0dp"
         android:contentDescription="@string/home_start" />
 
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_mode_local"
+        style="@style/HomeModeButton"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/match_mode_local"
+        android:text="@string/home_mode_local" />
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_mode_online"
+        style="@style/HomeModeButton"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/match_mode_online"
+        android:text="@string/home_mode_online" />
+
     <Button
         android:id="@+id/button_rank"
         android:layout_width="0dp"

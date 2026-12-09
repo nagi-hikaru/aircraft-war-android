@@ -25,16 +25,22 @@ public class MainActivity extends ComponentActivity {
     static final String EXTRA_SHOW_RANK = "show_rank";
     static final String EXTRA_RANK_PLAYER_NAME = "rank_player_name";
     private static final int HOME = 0;
-    private static final int MODE = 1;
-    private static final int DIFFICULTY = 2;
-    private static final int RANK = 3;
+    private static final int DIFFICULTY = 1;
+    private static final int RANK = 2;
+    private static final int SAVED_MODE_PAGE = 1;
+    private static final int SAVED_DIFFICULTY_PAGE = 2;
+    private static final int SAVED_RANK_PAGE = 3;
     private static final String MENU_PAGE = "menu_page";
     private static final String ONLINE_MODE = "online_mode";
+    private static final String MODE_EXPANDED = "mode_expanded";
 
     private final OnBackPressedCallback menuBack = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
-            showPage(pages.getDisplayedChild() == DIFFICULTY ? MODE : HOME);
+            if (pages.getDisplayedChild() != RANK) {
+                setModeExpanded(false, false);
+            }
+            showPage(HOME);
         }
     };
 
@@ -50,6 +56,10 @@ public class MainActivity extends ComponentActivity {
     private ViewFlipper pages;
     private ImageButton audioButton;
     private View backButton;
+    private View startButton;
+    private View singlePlayerButton;
+    private View multiplayerButton;
+    private boolean modeExpanded;
     private boolean online;
     private GameDialog menuDialog;
     private MenuMatch matching;
@@ -72,39 +82,51 @@ public class MainActivity extends ComponentActivity {
         pages = findViewById(R.id.menu_pages);
         audioButton = findViewById(R.id.button_home_audio);
         backButton = findViewById(R.id.button_menu_back);
+        startButton = findViewById(R.id.button_start);
+        singlePlayerButton = findViewById(R.id.button_mode_local);
+        multiplayerButton = findViewById(R.id.button_mode_online);
         MenuArtwork.bind(findViewById(R.id.menu_art_frame));
         matching = new MenuMatch(this, onlineGame::launch);
         getOnBackPressedDispatcher().addCallback(this, menuBack);
 
         findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
-        findViewById(R.id.button_start).setOnClickListener(view -> openGameModes());
+        startButton.setOnClickListener(view -> openGameModes());
         findViewById(R.id.button_rank).setOnClickListener(view -> openRank(Difficulty.EASY, null));
-        findViewById(R.id.button_mode_local).setOnClickListener(view -> openDifficulty(false));
-        findViewById(R.id.button_mode_online).setOnClickListener(view -> openDifficulty(true));
+        singlePlayerButton.setOnClickListener(view -> openDifficulty(false));
+        multiplayerButton.setOnClickListener(view -> openDifficulty(true));
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
         findViewById(R.id.button_medium).setOnClickListener(view -> startGame(Difficulty.MEDIUM));
         findViewById(R.id.button_hell).setOnClickListener(view -> startGame(Difficulty.HELL));
         backButton.setOnClickListener(view -> menuBack.handleOnBackPressed());
 
-        online = savedInstanceState != null && savedInstanceState.getBoolean(ONLINE_MODE);
         if (savedInstanceState == null) {
             showRequestedPage(getIntent());
-        } else if (savedInstanceState.getInt(MENU_PAGE, HOME) == RANK) {
-            openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
-                    savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME));
         } else {
-            showPage(savedInstanceState.getInt(MENU_PAGE, HOME));
+            online = savedInstanceState.getBoolean(ONLINE_MODE);
+            int savedPage = savedInstanceState.getInt(MENU_PAGE, HOME);
+            setModeExpanded(savedInstanceState.getBoolean(MODE_EXPANDED,
+                    savedPage == SAVED_MODE_PAGE || savedPage == SAVED_DIFFICULTY_PAGE), false);
+            if (savedPage == SAVED_RANK_PAGE) {
+                openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
+                        savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME));
+            } else {
+                showPage(savedPage == SAVED_DIFFICULTY_PAGE ? DIFFICULTY : HOME);
+            }
         }
     }
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putInt(MENU_PAGE, pages.getDisplayedChild());
+        int page = pages.getDisplayedChild();
         outState.putBoolean(ONLINE_MODE, online);
-        if (pages.getDisplayedChild() == RANK) {
+        outState.putBoolean(MODE_EXPANDED, modeExpanded);
+        if (page == RANK) {
+            outState.putInt(MENU_PAGE, SAVED_RANK_PAGE);
             outState.putString(Difficulty.EXTRA, ranking.getDifficulty().key);
             outState.putString(EXTRA_RANK_PLAYER_NAME, ranking.getPlayerName());
+        } else if (page == DIFFICULTY) {
+            outState.putInt(MENU_PAGE, SAVED_DIFFICULTY_PAGE);
         }
     }
 
@@ -139,11 +161,17 @@ public class MainActivity extends ComponentActivity {
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
-        backButton.setVisibility(page == HOME ? View.GONE : View.VISIBLE);
-        menuBack.setEnabled(page != HOME);
+        updateBackButton();
+    }
+
+    private void updateBackButton() {
+        boolean canGoBack = pages.getDisplayedChild() != HOME || modeExpanded;
+        backButton.setVisibility(canGoBack ? View.VISIBLE : View.GONE);
+        menuBack.setEnabled(canGoBack);
     }
 
     private void showRequestedPage(Intent intent) {
+        setModeExpanded(false, false);
         if (intent.getBooleanExtra(EXTRA_SHOW_RANK, false)) {
             openRank(Difficulty.fromKey(intent.getStringExtra(Difficulty.EXTRA)),
                     intent.getStringExtra(EXTRA_RANK_PLAYER_NAME));
@@ -160,7 +188,7 @@ public class MainActivity extends ComponentActivity {
 
     private void openGameModes() {
         if (!PlayerSettings.getName(this).isEmpty()) {
-            showPage(MODE);
+            setModeExpanded(true, true);
             return;
         }
 
@@ -172,6 +200,34 @@ public class MainActivity extends ComponentActivity {
             showPlayerSettings();
         });
         showMenuDialog(dialog);
+    }
+
+    private void setModeExpanded(boolean expanded, boolean animate) {
+        modeExpanded = expanded;
+        startButton.animate().cancel();
+        startButton.setEnabled(!expanded);
+        startButton.setAlpha(1f);
+        if (expanded && animate) {
+            startButton.animate().alpha(0f).setDuration(120)
+                    .withEndAction(() -> startButton.setVisibility(View.INVISIBLE)).start();
+        } else {
+            startButton.setVisibility(expanded ? View.INVISIBLE : View.VISIBLE);
+        }
+        showModeButton(singlePlayerButton, 1, animate);
+        showModeButton(multiplayerButton, -1, animate);
+        updateBackButton();
+    }
+
+    private void showModeButton(View button, int direction, boolean animate) {
+        button.animate().cancel();
+        button.setVisibility(modeExpanded ? View.VISIBLE : View.INVISIBLE);
+        button.setTranslationX(0);
+        button.setAlpha(1f);
+        if (modeExpanded && animate) {
+            button.setTranslationX(direction * button.getWidth() * .10f);
+            button.setAlpha(0f);
+            button.animate().translationX(0).alpha(1f).setDuration(250).start();
+        }
     }
 
     private void openDifficulty(boolean online) {

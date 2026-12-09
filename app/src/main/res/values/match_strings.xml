@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="choose_game_mode">选择游戏模式</string>
     <string name="match_mode_local">单人游戏</string>
     <string name="match_mode_online">联机对战</string>
     <string name="match_connecting">正在连接服务器…</string>
