@@ -6,6 +6,7 @@ import android.graphics.Insets;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -30,8 +31,11 @@ import edu.hitsz.utils.PlayerSettings;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
     static final String EXTRA_MATCH_TOKEN = "match_token";
+    private static final long COUNTDOWN_SECONDS = 3;
+    private static final long SECOND_MS = 1000;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable countdownTick = this::showCountdownTick;
     private final String rankId = UUID.randomUUID().toString();
     private MyMediaPlayer music;
     private MySoundPool effects;
@@ -39,6 +43,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private ImageButton audioButton;
     private ImageButton pauseButton;
     private View pauseMessage;
+    private TextView countdownView;
+    private long countdownEnd;
+    private boolean gameStarted;
     private boolean visible;
     private boolean audioEnabled;
     private boolean paused;
@@ -90,6 +97,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         audioButton = findViewById(R.id.button_game_audio);
         pauseButton = findViewById(R.id.button_game_pause);
         pauseMessage = findViewById(R.id.game_paused_message);
+        countdownView = findViewById(R.id.game_countdown);
         opponentHud = findViewById(R.id.game_opponent_hud);
         opponentScoreView = findViewById(R.id.game_opponent_score);
         opponentStatusView = findViewById(R.id.game_opponent_status);
@@ -101,7 +109,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             updatePlayback();
         });
         pauseButton.setOnClickListener(view -> {
-            if (finalScore != null) return;
+            if (!gameStarted || finalScore != null) return;
             paused = !paused;
             updateControls();
             updatePlayback();
@@ -127,6 +135,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         } else if (finalScore != null) {
             showResult();
         } else {
+            startCountdownIfReady();
             updatePlayback();
         }
     }
@@ -134,7 +143,12 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && visible) applyImmersiveMode();
+        if (hasFocus && visible) {
+            applyImmersiveMode();
+            startCountdownIfReady();
+        } else if (countdownEnd != 0) {
+            stopCountdown();
+        }
     }
 
     private void applyImmersiveMode() {
@@ -156,11 +170,45 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
                 ? R.string.game_mute : R.string.game_unmute));
         pauseButton.setImageResource(paused ? R.drawable.ic_game_play : R.drawable.ic_game_pause);
         pauseButton.setContentDescription(getString(paused ? R.string.game_resume : R.string.game_pause));
+        pauseButton.setEnabled(gameStarted && finalScore == null);
         pauseMessage.setVisibility(paused && finalScore == null ? View.VISIBLE : View.GONE);
     }
 
+    private void startCountdownIfReady() {
+        if (!visible || !hasWindowFocus() || isFinishing() || gameStarted || countdownEnd != 0
+                || finalScore != null || matchEndTitle != 0 || (online && opponentName == null)) return;
+        countdownEnd = SystemClock.uptimeMillis() + COUNTDOWN_SECONDS * SECOND_MS;
+        countdownView.setVisibility(View.VISIBLE);
+        showCountdownTick();
+    }
+
+    private void showCountdownTick() {
+        if (isFinishing()) {
+            stopCountdown();
+            return;
+        }
+        long remaining = countdownEnd - SystemClock.uptimeMillis();
+        if (remaining <= 0) {
+            stopCountdown();
+            gameStarted = true;
+            updateControls();
+            updatePlayback();
+            return;
+        }
+
+        long seconds = (remaining + SECOND_MS - 1) / SECOND_MS;
+        countdownView.setText(Long.toString(seconds));
+        mainHandler.postDelayed(countdownTick, remaining - (seconds - 1) * SECOND_MS);
+    }
+
+    private void stopCountdown() {
+        mainHandler.removeCallbacks(countdownTick);
+        countdownEnd = 0;
+        countdownView.setVisibility(View.GONE);
+    }
+
     private boolean canPlayGame() {
-        return visible && !paused && finalScore == null
+        return visible && gameStarted && !paused && finalScore == null
                 && (!online || opponentName != null && matchEndTitle == 0);
     }
 
@@ -179,6 +227,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     @Override
     protected void onStop() {
         visible = false;
+        stopCountdown();
         if (matchClient != null && !isFinishing()) {
             endMatch(R.string.match_interrupted, getString(R.string.match_left_in_background));
         } else {
@@ -262,6 +311,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         dismissMatchDialog();
         onOpponentScore(0, false);
         applyImmersiveMode();
+        startCountdownIfReady();
         updatePlayback();
     }
 
@@ -308,6 +358,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     }
 
     private void endMatch(int title, String message) {
+        stopCountdown();
         closeMatch();
         dismissMatchDialog();
         matchEndTitle = title;

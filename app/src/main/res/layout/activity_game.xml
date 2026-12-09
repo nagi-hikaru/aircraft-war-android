@@ -11,6 +11,22 @@
         android:layout_height="match_parent" />
 
     <TextView
+        android:id="@+id/game_countdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:background="@drawable/game_control_background"
+        android:gravity="center"
+        android:minWidth="136dp"
+        android:minHeight="72dp"
+        android:paddingHorizontal="24dp"
+        android:textColor="#F3FAFF"
+        android:textSize="40sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/game_paused_message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
