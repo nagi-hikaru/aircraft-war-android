@@ -369,7 +369,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void showMatchEnd() {
         if (!visible || isFinishing() || matchDialog != null) return;
-        matchDialog = new GameDialog(this, matchEndTitle, R.string.match_back, R.string.match_retry);
+        matchDialog = new GameDialog(this, matchEndTitle, R.string.return_to_menu, R.string.match_retry);
         if (matchEndTitle == R.string.match_win) {
             matchDialog.setHeadingColor(R.color.match_positive_text);
         } else if (matchEndTitle == R.string.match_loss) {

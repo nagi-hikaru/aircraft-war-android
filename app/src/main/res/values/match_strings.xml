@@ -18,5 +18,4 @@
     <string name="match_connection_failed">无法连接服务器</string>
     <string name="match_left_in_background">游戏已离开前台，本次联机已结束。</string>
     <string name="match_retry">重新匹配</string>
-    <string name="match_back">返回难度选择</string>
 </resources>
