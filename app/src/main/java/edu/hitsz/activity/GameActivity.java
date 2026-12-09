@@ -9,8 +9,6 @@ import android.os.Looper;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -28,6 +26,7 @@ import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.game.AircraftGame;
 import edu.hitsz.game.Difficulty;
+import edu.hitsz.utils.PlayerSettings;
 
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
     static final String EXTRA_MATCH_TOKEN = "match_token";
@@ -46,7 +45,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private Integer finalScore;
     private Difficulty difficulty;
     private GameDialog resultDialog;
-    private GameDialog saveDialog;
+    private String playerName;
     private long finishedAt;
     private String savedPlayerName;
     private boolean online;
@@ -65,6 +64,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         View root = findViewById(R.id.game_root);
         FrameLayout gameContainer = findViewById(R.id.game_surface_container);
         difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
+        playerName = PlayerSettings.getName(this);
         online = getIntent().hasExtra(EXTRA_MATCH_TOKEN);
         if (online) matchClient = MatchClient.takeHandoff(getIntent().getStringExtra(EXTRA_MATCH_TOKEN));
         String mode = difficulty.key;
@@ -197,7 +197,6 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             effects.release();
             effects = null;
         }
-        if (saveDialog != null) saveDialog.dismiss();
         if (resultDialog != null) resultDialog.dismiss();
         super.onDestroy();
     }
@@ -345,43 +344,26 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         resultDialog.setMessage(getString(R.string.game_over_score, finalScore));
         resultDialog.secondary.setOnClickListener(view ->
                 navigateUpTo(new Intent(this, MainActivity.class)));
-        resultDialog.primary.setOnClickListener(view -> showSaveScoreDialog());
+        resultDialog.primary.setOnClickListener(view -> saveScore());
         resultDialog.setCancelable(false);
         resultDialog.show();
     }
 
-    private void showSaveScoreDialog() {
-        if (saveDialog != null) return;
-        GameDialog dialog = new GameDialog(this, R.string.rank_save_result,
-                R.string.dialog_cancel, R.string.rank_save);
-        EditText nameInput = dialog.showPlayerNameInput();
-        saveDialog = dialog;
-        dialog.setOnDismissListener(ignored -> saveDialog = null);
-        dialog.primary.setOnClickListener(view -> saveScore(nameInput, dialog));
-        dialog.show();
-    }
-
-    private void saveScore(EditText nameInput, GameDialog dialog) {
-        String name = nameInput.getText().toString().trim();
-        if (name.isEmpty()) {
-            nameInput.setError(getString(R.string.rank_name_required));
+    private void saveScore() {
+        if (playerName.isEmpty()) {
+            Toast.makeText(this, R.string.player_name_required, Toast.LENGTH_SHORT).show();
             return;
         }
-        Rank record = new Rank(rankId, name, finalScore, finishedAt, difficulty);
+        Rank record = new Rank(rankId, playerName, finalScore, finishedAt, difficulty);
         RankDao dao = RankStore.get(this);
-        Button save = dialog.primary;
-        Button cancel = dialog.secondary;
-        save.setEnabled(false);
-        cancel.setEnabled(false);
-        nameInput.setEnabled(false);
-        dialog.setCancelable(false);
+        setResultActionsEnabled(false);
 
         RankStore.execute(() -> {
             try {
                 boolean newBest = dao.saveBest(record);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    savedPlayerName = name;
+                    savedPlayerName = playerName;
                     if (visible) {
                         if (!newBest) {
                             Toast.makeText(this, R.string.rank_best_unchanged, Toast.LENGTH_SHORT).show();
@@ -392,14 +374,17 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             } catch (RuntimeException error) {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    save.setEnabled(true);
-                    cancel.setEnabled(true);
-                    nameInput.setEnabled(true);
-                    dialog.setCancelable(true);
-                    nameInput.setError(getString(R.string.rank_save_failed));
+                    setResultActionsEnabled(true);
+                    Toast.makeText(this, R.string.rank_save_failed, Toast.LENGTH_SHORT).show();
                 });
             }
         });
+    }
+
+    private void setResultActionsEnabled(boolean enabled) {
+        resultDialog.primary.setEnabled(enabled);
+        resultDialog.secondary.setEnabled(enabled);
+        resultDialog.findViewById(R.id.dialog_restart).setEnabled(enabled);
     }
 
     private void openRanking() {

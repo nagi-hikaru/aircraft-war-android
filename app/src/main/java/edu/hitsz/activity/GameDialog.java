@@ -36,6 +36,8 @@ final class GameDialog extends Dialog {
         dialog.secondary.setVisibility(View.GONE);
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) dialog.primary.getLayoutParams();
         params.setMarginStart(0);
+        params.width = LinearLayout.LayoutParams.WRAP_CONTENT;
+        params.weight = 0;
         dialog.primary.setLayoutParams(params);
         return dialog;
     }
@@ -45,10 +47,19 @@ final class GameDialog extends Dialog {
         super(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.dialog_game);
+        float density = getContext().getResources().getDisplayMetrics().density;
+        findViewById(R.id.dialog_panel).setBackground(new GameDialogPanel(density));
         TextView heading = findViewById(R.id.dialog_title);
-        heading.setText(title);
-        heading.setAccessibilityHeading(true);
         message = findViewById(R.id.dialog_message);
+        if (title == 0) {
+            heading.setVisibility(View.GONE);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) message.getLayoutParams();
+            params.topMargin = 0;
+            message.setLayoutParams(params);
+        } else {
+            heading.setText(title);
+            heading.setAccessibilityHeading(true);
+        }
         playerName = findViewById(R.id.dialog_player_name);
         findViewById(R.id.dialog_actions).setVisibility(resultActions ? View.GONE : View.VISIBLE);
         findViewById(R.id.dialog_result_actions).setVisibility(resultActions ? View.VISIBLE : View.GONE);
@@ -79,7 +90,7 @@ final class GameDialog extends Dialog {
         float density = getContext().getResources().getDisplayMetrics().density;
         int screenWidthDp = getContext().getResources().getConfiguration().screenWidthDp;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setLayout(Math.round(Math.min(screenWidthDp - 32, 392) * density),
+        window.setLayout(Math.round(Math.min(screenWidthDp - 32, 320) * density),
                 WindowManager.LayoutParams.WRAP_CONTENT);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(.64f);

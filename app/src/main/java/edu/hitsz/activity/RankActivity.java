@@ -22,6 +22,7 @@ import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.RankAdapter;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
+import edu.hitsz.utils.PlayerSettings;
 
 public class RankActivity extends Activity {
     static final String EXTRA_PLAYER_NAME = "rank_player_name";
@@ -67,6 +68,7 @@ public class RankActivity extends Activity {
         personalName = findViewById(R.id.rank_personal_name);
         personalScore = findViewById(R.id.rank_personal_score);
         playerName = getIntent().getStringExtra(EXTRA_PLAYER_NAME);
+        if (playerName == null) playerName = PlayerSettings.getName(this);
         dao = RankStore.get(this);
         adapter = new RankAdapter(this);
         list.setAdapter(adapter);

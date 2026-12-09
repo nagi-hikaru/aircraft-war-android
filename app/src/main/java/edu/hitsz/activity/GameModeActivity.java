@@ -40,10 +40,9 @@ public class GameModeActivity extends Activity {
         MenuArtwork.setSprite(local, spriteSheet, new Rect(106, 0, 1796, 414));
         MenuArtwork.setSprite(online, spriteSheet, new Rect(106, 414, 1796, 827));
 
-        View settingsButton = findViewById(R.id.button_mode_settings);
         audioButton = findViewById(R.id.button_mode_audio);
         Bitmap home = BitmapFactory.decodeResource(getResources(), R.drawable.home_arcade);
-        MenuArtwork.configureCornerButtons(settingsButton, audioButton, home);
+        MenuArtwork.configureAudioButton(audioButton, home);
         float homeWidth = home.getWidth();
         float homeHeight = home.getHeight();
 
@@ -69,8 +68,6 @@ public class GameModeActivity extends Activity {
             float y = (height - drawnHeight) / 2f;
 
             place(decorations, x, y, drawnWidth, drawnHeight, 0f, 0f, 1f, 1f);
-            place(settingsButton, x, y, drawnWidth, drawnHeight,
-                    21f / homeWidth, 20f / homeHeight, 112f / homeWidth, 100f / homeHeight);
             place(audioButton, x, y, drawnWidth, drawnHeight,
                     831f / homeWidth, 20f / homeHeight, 919f / homeWidth, 100f / homeHeight);
             place(local, x, y, drawnWidth, drawnHeight, .035f, .362f, .925f, .492f);

@@ -4,18 +4,22 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
+import edu.hitsz.utils.PlayerSettings;
 
 public class MainActivity extends Activity {
     private ImageButton audioButton;
+    private GameDialog menuDialog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,14 +62,13 @@ public class MainActivity extends Activity {
                     .153f, .511f, .850f, .610f);
         });
 
-        findViewById(R.id.button_home_settings).setEnabled(false);
+        findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
         audioButton = findViewById(R.id.button_home_audio);
         audioButton.setOnClickListener(view -> {
             GameAudioSettings.setEnabled(this, !GameAudioSettings.isEnabled(this));
             refreshAudioButton();
         });
-        findViewById(R.id.button_start).setOnClickListener(view ->
-                startActivity(new Intent(this, GameModeActivity.class)));
+        findViewById(R.id.button_start).setOnClickListener(view -> startGame());
         findViewById(R.id.button_rank).setOnClickListener(view ->
                 startActivity(new Intent(this, RankActivity.class)));
     }
@@ -74,6 +77,55 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshAudioButton();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (menuDialog != null) menuDialog.dismiss();
+        super.onDestroy();
+    }
+
+    private void startGame() {
+        if (!PlayerSettings.getName(this).isEmpty()) {
+            startActivity(new Intent(this, GameModeActivity.class));
+            return;
+        }
+
+        GameDialog dialog = new GameDialog(this, 0,
+                R.string.dialog_cancel, R.string.player_open_settings);
+        dialog.setMessage(getString(R.string.player_name_required));
+        dialog.primary.setOnClickListener(view -> {
+            dialog.dismiss();
+            showPlayerSettings();
+        });
+        showMenuDialog(dialog);
+    }
+
+    private void showPlayerSettings() {
+        GameDialog dialog = new GameDialog(this, R.string.home_settings,
+                R.string.dialog_cancel, R.string.dialog_save);
+        EditText input = dialog.showPlayerNameInput();
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
+        input.setText(PlayerSettings.getName(this));
+        input.setSelection(input.length());
+        dialog.primary.setOnClickListener(view -> {
+            String name = input.getText().toString().trim();
+            if (name.isEmpty()) {
+                input.setError(getString(R.string.player_name_required));
+                return;
+            }
+            PlayerSettings.setName(this, name);
+            dialog.dismiss();
+        });
+        showMenuDialog(dialog);
+    }
+
+    private void showMenuDialog(GameDialog dialog) {
+        menuDialog = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            if (menuDialog == dialog) menuDialog = null;
+        });
+        dialog.show();
     }
 
     private void refreshAudioButton() {

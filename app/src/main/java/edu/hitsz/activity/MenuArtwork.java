@@ -27,9 +27,7 @@ final class MenuArtwork {
 
     private MenuArtwork() {}
 
-    static void configureCornerButtons(View settings, ImageButton audio, Bitmap home) {
-        setArtwork(settings, home, new Rect(21, 20, 112, 100), CORNER_OUTLINE);
-        settings.setEnabled(false);
+    static void configureAudioButton(ImageButton audio, Bitmap home) {
         setArtwork(audio, home, new Rect(831, 20, 919, 100), CORNER_OUTLINE);
         audio.setOnClickListener(view -> {
             Context context = view.getContext();
