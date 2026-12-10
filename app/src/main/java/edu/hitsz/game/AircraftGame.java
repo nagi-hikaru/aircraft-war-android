@@ -13,6 +13,8 @@ import android.graphics.Shader;
 import android.util.Log;
 import android.view.MotionEvent;
 
+import androidx.core.graphics.ColorUtils;
+
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
@@ -47,6 +49,9 @@ public class AircraftGame extends BaseGame {
     private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
     private static final int HERO_HIT_INVULNERABILITY_FRAMES = 6 * HERO_HIT_BLINK_PHASE_FRAMES;
     private static final int HERO_HIT_DIM_ALPHA = 90;
+    private static final int HEALTH_COLOR_FULL = 0xFF087A63;
+    private static final int HEALTH_COLOR_HALF = 0xFF9C6807;
+    private static final int HEALTH_COLOR_LOW = 0xFFB9344B;
     private static final int CHARGE_CAPACITY = 100;
     private static final int CHARGE_SHIELD_DURATION_FRAMES = 100;
 
@@ -456,7 +461,10 @@ public class AircraftGame extends BaseGame {
         canvas.drawRoundRect(innerLeft, innerTop, left + width - border, innerBottom,
                 innerRadius, innerRadius, paint);
         if (health > 0f) {
-            paint.setColor(health <= .25f ? 0xFFB9344B : 0xFF087A63);
+            int healthColor = health <= .5f
+                    ? ColorUtils.blendARGB(HEALTH_COLOR_LOW, HEALTH_COLOR_HALF, health * 2f)
+                    : ColorUtils.blendARGB(HEALTH_COLOR_HALF, HEALTH_COLOR_FULL, (health - .5f) * 2f);
+            paint.setColor(healthColor);
             canvas.drawRoundRect(innerLeft, innerTop, innerLeft + (width - 2f * border) * health,
                     innerBottom, innerRadius, innerRadius, paint);
         }
