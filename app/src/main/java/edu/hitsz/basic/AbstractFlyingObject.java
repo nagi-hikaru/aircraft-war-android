@@ -43,7 +43,7 @@ public abstract class AbstractFlyingObject {
      * 若飞行对象触碰到横向边界，横向速度反向
      */
     public void forward(float fieldWidth, float fieldHeight) {
-        advancePosition();
+        advancePosition(pixelScale);
         if (locationX <= 0) {
             locationX = 0;
             speedX = Math.abs(speedX);
@@ -56,9 +56,9 @@ public abstract class AbstractFlyingObject {
         }
     }
 
-    protected final void advancePosition() {
-        locationX += speedX * pixelScale;
-        locationY += speedY * pixelScale;
+    protected final void advancePosition(float movementScale) {
+        locationX += speedX * movementScale;
+        locationY += speedY * movementScale;
     }
 
     /**

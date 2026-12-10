@@ -8,6 +8,7 @@ import edu.hitsz.prop.SubjectProp;
  * @author hitsz
  */
 public abstract class BaseBullet extends AbstractFlyingObject {
+    private static final float REFERENCE_FLIGHT_HEIGHT = 768f;
 
     private final int power;
     private final BulletStyle style;
@@ -25,7 +26,8 @@ public abstract class BaseBullet extends AbstractFlyingObject {
 
     @Override
     public void forward(float fieldWidth, float fieldHeight) {
-        advancePosition();
+        // 两个方向共用高度比例，保持环射和散射的发射角度。
+        advancePosition(fieldHeight / REFERENCE_FLIGHT_HEIGHT);
         if (locationX <= 0 || locationX >= fieldWidth
                 || locationY <= 0 || locationY >= fieldHeight) {
             vanish();
