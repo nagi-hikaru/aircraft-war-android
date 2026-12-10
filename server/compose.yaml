@@ -1,0 +1,35 @@
+services:
+  server:
+    build: .
+    environment:
+      AIRCRAFT_MYSQL_HOST: mysql
+      AIRCRAFT_MYSQL_PORT: "3306"
+      AIRCRAFT_MYSQL_DATABASE: ${MYSQL_DATABASE:-aircraft}
+      AIRCRAFT_MYSQL_USER: ${MYSQL_USER:-aircraft}
+      AIRCRAFT_MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in server/.env}
+    ports:
+      - "8888:8888"
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_bin"]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aircraft}
+      MYSQL_USER: ${MYSQL_USER:-aircraft}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in server/.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in server/.env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=tcp -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -Nse 'SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  mysql_data:

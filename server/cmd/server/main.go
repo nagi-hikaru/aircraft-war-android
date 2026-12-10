@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"aircraftwar2026/server/internal/config"
 	"aircraftwar2026/server/internal/logger"
@@ -48,6 +49,14 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	rankLogger := log.Named("rank")
+	rankStore, err := rank.OpenMySQL(ctx, cfg.MySQL)
+	if err != nil {
+		rankLogger.Error("initialize leaderboard", zap.Error(err))
+		return 1
+	}
+	defer rankStore.Close()
+
 	// 创建服务器
 	gin.SetMode(gin.ReleaseMode)
 	matchLogger := log.Named("match")
@@ -57,8 +66,9 @@ func run() int {
 	)
 	rankServer := server.NewHTTPServer(
 		net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.RankPort)),
-		rank.NewRouter(), log.Named("rank"),
+		rank.NewRouter(rankStore, rankLogger), rankLogger,
 	)
+	rankServer.ReadTimeout = 5 * time.Second
 
 	// 启动服务
 	if err := server.Serve(ctx, matchServer, rankServer, log); err != nil {

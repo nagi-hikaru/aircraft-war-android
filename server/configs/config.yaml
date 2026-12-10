@@ -8,3 +8,10 @@ rank_port: 8080
 
 # 日志等级
 log_level: debug
+
+# 密码通过 AIRCRAFT_MYSQL_PASSWORD 提供。
+mysql:
+  host: "127.0.0.1"
+  port: 3306
+  user: "aircraft"
+  database: "aircraft"
