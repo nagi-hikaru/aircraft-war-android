@@ -44,7 +44,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private AircraftGame game;
     private ImageButton audioButton;
     private ImageButton pauseButton;
-    private View pauseMessage;
+    private View pausePanel;
     private TextView countdownView;
     private long countdownEnd;
     private boolean gameStarted;
@@ -98,7 +98,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         });
         audioButton = findViewById(R.id.button_game_audio);
         pauseButton = findViewById(R.id.button_game_pause);
-        pauseMessage = findViewById(R.id.game_paused_message);
+        pausePanel = findViewById(R.id.game_pause_panel);
+        findViewById(R.id.button_game_resume).setOnClickListener(view -> togglePause());
+        findViewById(R.id.button_game_exit).setOnClickListener(view -> returnToMenu());
         countdownView = findViewById(R.id.game_countdown);
         opponentHud = findViewById(R.id.game_opponent_hud);
         opponentScoreView = findViewById(R.id.game_opponent_score);
@@ -110,12 +112,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             updateControls();
             updatePlayback();
         });
-        pauseButton.setOnClickListener(view -> {
-            if (!gameStarted || finalScore != null) return;
-            paused = !paused;
-            updateControls();
-            updatePlayback();
-        });
+        pauseButton.setOnClickListener(view -> togglePause());
         updateControls();
     }
 
@@ -165,6 +162,13 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         }
     }
 
+    private void togglePause() {
+        if (!gameStarted || finalScore != null) return;
+        paused = !paused;
+        updateControls();
+        updatePlayback();
+    }
+
     private void updateControls() {
         audioButton.setImageResource(audioEnabled
                 ? R.drawable.ic_game_volume_on : R.drawable.ic_game_volume_off);
@@ -173,7 +177,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         pauseButton.setImageResource(paused ? R.drawable.ic_game_play : R.drawable.ic_game_pause);
         pauseButton.setContentDescription(getString(paused ? R.string.game_resume : R.string.game_pause));
         pauseButton.setEnabled(gameStarted && finalScore == null);
-        pauseMessage.setVisibility(paused && finalScore == null ? View.VISIBLE : View.GONE);
+        pausePanel.setVisibility(paused && finalScore == null ? View.VISIBLE : View.GONE);
     }
 
     // 页面可交互后才能倒计时，联机还需要等待服务端发来开局消息。
@@ -415,12 +419,17 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             recreate();
         });
         resultDialog.setMessage(getString(R.string.game_over_score, finalScore));
-        resultDialog.secondary.setOnClickListener(view -> startActivity(new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        resultDialog.secondary.setOnClickListener(view -> returnToMenu());
         resultDialog.primary.setOnClickListener(view -> saveScore());
         resultDialog.showCloudUpload(view -> uploadScore(resultDialog));
         resultDialog.setCancelable(false);
         resultDialog.show();
+    }
+
+    private void returnToMenu() {
+        startActivity(new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        finish();
     }
 
     private void saveScore() {

@@ -15,7 +15,7 @@
     <string name="game_unmute">开启声音</string>
     <string name="game_pause">暂停游戏</string>
     <string name="game_resume">继续游戏</string>
-    <string name="game_paused">已暂停</string>
+    <string name="game_pause_exit">退出游戏</string>
     <string name="game_over_title">游戏结束</string>
     <string name="game_over_score">本局得分：%1$d</string>
     <string name="game_restart">重新开始</string>
