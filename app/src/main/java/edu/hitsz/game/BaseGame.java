@@ -6,15 +6,20 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
-/** 管理 Surface 生命周期，在同一后台线程内更新画面状态并绘制每一帧。 */
-public abstract class BaseGame extends SurfaceView
-        implements SurfaceHolder.Callback, Runnable {
+/** 独立步进游戏逻辑，并在绘制线程显示最新的画面快照。 */
+public abstract class BaseGame<RenderState> extends SurfaceView
+        implements SurfaceHolder.Callback {
     private static final String TAG = "AircraftWar";
-    private static final int FRAME_MS = 40;
+    private static final long UPDATE_INTERVAL_MS = 40;
+    private static final long RENDER_INTERVAL_MS = 40;
+    private static final int MAX_UPDATES_PER_CYCLE = 3;
+    private static final long PAUSED = -1;
+
     /** 画布尺寸以实际像素记录，缩放比例用于换算素材大小和基础速度。 */
     protected static final class Playfield {
         private static final float REFERENCE_ART_WIDTH = 512f;
@@ -36,14 +41,26 @@ public abstract class BaseGame extends SurfaceView
         }
     }
 
+    private static final class Frame<State> {
+        final Playfield playfield;
+        final State state;
+
+        Frame(Playfield playfield, State state) {
+            this.playfield = playfield;
+            this.state = state;
+        }
+    }
+
     protected final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG
             | Paint.FILTER_BITMAP_FLAG);
     private final RectF spriteBounds = new RectF();
     private volatile Playfield playfield;
     private Playfield appliedPlayfield;
+    private volatile Frame<RenderState> latestFrame;
     private volatile boolean running;
-    private volatile boolean paused;
-    private Thread gameThread;
+    private volatile long resumedAtMs = SystemClock.uptimeMillis();
+    private Thread logicThread;
+    private Thread renderThread;
 
     public BaseGame(Context context) {
         super(context);
@@ -53,9 +70,11 @@ public abstract class BaseGame extends SurfaceView
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
         running = true;
-        gameThread = new Thread(this, "aircraft-war-render");
-        gameThread.start();
-        Log.d(TAG, "render thread started");
+        logicThread = new Thread(this::runLogic, "aircraft-war-logic");
+        renderThread = new Thread(() -> runRendering(holder), "aircraft-war-render");
+        logicThread.start();
+        renderThread.start();
+        Log.d(TAG, "logic and render threads started");
     }
 
     @Override
@@ -66,55 +85,101 @@ public abstract class BaseGame extends SurfaceView
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
         running = false;
-        Thread thread = gameThread;
-        if (thread == null) return;
-        thread.interrupt();
-        // 等待绘制线程退出，确保 Surface 销毁回调返回后画布已无人使用。
+        if (logicThread == null) return;
+        logicThread.interrupt();
+        renderThread.interrupt();
+        // 工作线程结束后再释放 Surface，以免旧快照或绘制任务跨越生命周期。
         boolean interrupted = false;
-        while (thread.isAlive()) {
+        while (logicThread.isAlive() || renderThread.isAlive()) {
             try {
-                thread.join();
+                logicThread.join();
+                renderThread.join();
             } catch (InterruptedException e) {
                 interrupted = true;
             }
         }
-        gameThread = null;
+        logicThread = null;
+        renderThread = null;
+        latestFrame = null;
         playfield = null;
-        Log.d(TAG, "render thread stopped");
+        Log.d(TAG, "logic and render threads stopped");
         if (interrupted) Thread.currentThread().interrupt();
     }
 
-    @Override
-    public void run() {
+    private void runLogic() {
+        Playfield previousFrame = null;
+        long previousResumeTime = PAUSED;
+        long nextUpdateAt = SystemClock.uptimeMillis();
+
         while (running) {
-            long start = android.os.SystemClock.uptimeMillis();
-            // 整帧使用同一份尺寸快照，尺寸变化先应用到对象位置，再进入逻辑和绘制。
+            long now = SystemClock.uptimeMillis();
             Playfield frame = playfield;
+            long resumeTime = resumedAtMs;
+            boolean frameChanged = frame != previousFrame;
+            boolean updated = false;
+
+            if (frame == null || resumeTime == PAUSED || frameChanged) {
+                nextUpdateAt = now + UPDATE_INTERVAL_MS;
+            } else if (resumeTime != previousResumeTime) {
+                nextUpdateAt = resumeTime + UPDATE_INTERVAL_MS;
+            }
+            previousResumeTime = resumeTime;
+            previousFrame = frame;
+
             if (frame != null) {
-                if (appliedPlayfield == null || appliedPlayfield.width != frame.width
-                        || appliedPlayfield.height != frame.height) {
-                    onPlayfieldChanged(appliedPlayfield, frame);
-                    appliedPlayfield = frame;
+                if (frameChanged) applyPlayfield(frame);
+                // 按真实时间补算通常的调度延迟，限制一次停顿后的追赶量。
+                long earliestUpdateAt = now - (MAX_UPDATES_PER_CYCLE - 1) * UPDATE_INTERVAL_MS;
+                nextUpdateAt = Math.max(nextUpdateAt, earliestUpdateAt);
+                while (running && resumedAtMs == resumeTime && resumeTime != PAUSED
+                        && playfield == frame && nextUpdateAt <= now) {
+                    updateGame(frame);
+                    nextUpdateAt += UPDATE_INTERVAL_MS;
+                    updated = true;
                 }
-                if (!paused) updateGame(frame);
-                renderFrame(frame);
+                if (frameChanged || updated) {
+                    latestFrame = new Frame<>(frame, captureRenderState());
+                }
             }
-            long remaining = FRAME_MS - (android.os.SystemClock.uptimeMillis() - start);
-            try {
-                Thread.sleep(Math.max(1, remaining));
-            } catch (InterruptedException e) {
-                return;
-            }
+            if (!sleepUntil(nextUpdateAt)) return;
         }
     }
 
-    private void renderFrame(Playfield frame) {
-        SurfaceHolder holder = getHolder();
+    private void applyPlayfield(Playfield frame) {
+        if (appliedPlayfield == null || appliedPlayfield.width != frame.width
+                || appliedPlayfield.height != frame.height) {
+            onPlayfieldChanged(appliedPlayfield, frame);
+        }
+        appliedPlayfield = frame;
+    }
+
+    private void runRendering(SurfaceHolder holder) {
+        while (running) {
+            long startedAt = SystemClock.uptimeMillis();
+            if (latestFrame != null) renderFrame(holder);
+            if (!sleepUntil(startedAt + RENDER_INTERVAL_MS)) return;
+        }
+    }
+
+    private static boolean sleepUntil(long timeMs) {
+        try {
+            Thread.sleep(Math.max(1, timeMs - SystemClock.uptimeMillis()));
+            return true;
+        } catch (InterruptedException e) {
+            return false;
+        }
+    }
+
+    private void renderFrame(SurfaceHolder holder) {
         Canvas canvas = holder.lockCanvas();
         if (canvas == null) return;
         try {
             canvas.drawColor(Color.BLACK);
-            drawGame(canvas, frame);
+            // 锁定画布后再读取快照，等待画布的时间不会继续拉长位置显示延迟。
+            Frame<RenderState> frame = latestFrame;
+            if (frame != null && frame.playfield == playfield) {
+                drawGame(canvas, frame.playfield, frame.state);
+            }
         } finally {
             holder.unlockCanvasAndPost(canvas);
         }
@@ -122,18 +187,23 @@ public abstract class BaseGame extends SurfaceView
 
     /** 暂停逻辑更新，保留游戏画面的绘制。 */
     public final void setPaused(boolean paused) {
-        this.paused = paused;
+        if (paused != isPaused()) {
+            resumedAtMs = paused ? PAUSED : SystemClock.uptimeMillis();
+        }
     }
 
     protected final boolean isPaused() {
-        return paused;
+        return resumedAtMs == PAUSED;
     }
 
     protected abstract void onPlayfieldChanged(Playfield previous, Playfield current);
 
     protected abstract void updateGame(Playfield frame);
 
-    protected abstract void drawGame(Canvas canvas, Playfield frame);
+    /** 在逻辑线程上获取发布后不再修改的绘制数据。 */
+    protected abstract RenderState captureRenderState();
+
+    protected abstract void drawGame(Canvas canvas, Playfield frame, RenderState state);
 
     protected final void drawSprite(Canvas c, Bitmap image, float x, float y,
                                     float width, float height) {

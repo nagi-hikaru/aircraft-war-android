@@ -43,7 +43,8 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** 维护一局游戏的飞机、弹道、道具和得分，并将对局事件交给上层页面。 */
-public class AircraftGame extends BaseGame {
+public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
+    private static final int SPRITE_COMPONENTS = 4;
     private static final int EDGE_EXCLUSION_HEIGHT_DP = 200;
     // 每次逻辑更新间隔目标为 40 毫秒，每三次更新切换一次闪烁明暗。
     private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
@@ -82,6 +83,7 @@ public class AircraftGame extends BaseGame {
     private final List<BaseBullet> enemyBullets = new ArrayList<>();
     private final List<AbstractProp> props = new ArrayList<>();
     private final HeroAircraft hero;
+    private final Bitmap heroImage;
     private final EnemyFactory mob, elite, elitePlus, elitePro;
     private final EnemyFactory bossFactory;
     private final int bossSpawnScore;
@@ -123,6 +125,7 @@ public class AircraftGame extends BaseGame {
         SubjectProp.clearObservers();
         hero = HeroAircraft.getInstance();
         hero.reset();
+        heroImage = hero.getImage();
         mob = new MobFactory(difficulty);
         elite = new EliteFactory(difficulty);
         elitePlus = new ElitePlusFactory(difficulty);
@@ -165,7 +168,7 @@ public class AircraftGame extends BaseGame {
                 EDGE_EXCLUSION_HEIGHT_DP * getResources().getDisplayMetrics().density));
         // Follow the player's drag. Leave the rest of both edges available to Android.
         float centerY = Float.isNaN(lastTouchHeightFraction)
-                ? height - Playfield.pixelScaleFor(width, height) * hero.getImage().getHeight()
+                ? height - Playfield.pixelScaleFor(width, height) * heroImage.getHeight()
                 : lastTouchHeightFraction * height;
         int top = Math.max(0, Math.min(height - bandHeight,
                 Math.round(centerY - bandHeight / 2f)));
@@ -247,7 +250,8 @@ public class AircraftGame extends BaseGame {
         healingOverlay.update();
         if (chargeShieldFrames > 0) chargeShieldFrames--;
 
-        PointF target = touchTarget.getAndSet(null);
+        // 保留最新触点，绘制可在新快照发布前继续显示最近的位置。
+        PointF target = touchTarget.get();
         if (target != null) {
             moveHero(target.x, target.y, frame);
         }
@@ -291,17 +295,13 @@ public class AircraftGame extends BaseGame {
     }
 
     private void moveHero(float x, float y, Playfield frame) {
-        hero.setLocation(clampHeroX(x, frame), clampHeroY(y, frame));
+        hero.setLocation(clampHeroCoordinate(x, hero.getWidth(), frame.width),
+                clampHeroCoordinate(y, hero.getHeight(), frame.height));
     }
 
-    private float clampHeroX(float x, Playfield frame) {
-        float halfW = hero.getWidth() / 2f;
-        return clamp(x, halfW, frame.width - halfW);
-    }
-
-    private float clampHeroY(float y, Playfield frame) {
-        float halfH = hero.getHeight() / 2f;
-        return clamp(y, halfH, frame.height - halfH);
+    private static float clampHeroCoordinate(float position, float spriteSize, float fieldSize) {
+        float halfSize = spriteSize / 2f;
+        return clamp(position, halfSize, fieldSize - halfSize);
     }
 
     private static float clamp(float value, float min, float max) {
@@ -415,36 +415,42 @@ public class AircraftGame extends BaseGame {
     }
 
     @Override
-    protected void drawGame(Canvas canvas, Playfield frame) {
-        backgroundTransform.setScale(backgroundScale, backgroundScale);
-        backgroundTransform.postTranslate(backgroundLeft, scrollY);
+    protected RenderState captureRenderState() {
+        return new RenderState(this);
+    }
+
+    @Override
+    protected void drawGame(Canvas canvas, Playfield frame, RenderState state) {
+        backgroundTransform.setScale(state.backgroundScale, state.backgroundScale);
+        backgroundTransform.postTranslate(state.backgroundLeft, state.scrollY);
         backgroundShader.setLocalMatrix(backgroundTransform);
         canvas.drawRect(0f, 0f, frame.width, frame.height, backgroundPaint);
-        freezeOverlay.draw(canvas, frame.width, frame.height);
+        freezeOverlay.draw(canvas, frame.width, frame.height, state.freezeUntilMs);
 
-        for (BaseBullet bullet : enemyBullets) drawObject(canvas, bullet);
-        for (BaseBullet bullet : heroBullets) drawObject(canvas, bullet);
-        for (AbstractEnemy enemy : enemies) drawObject(canvas, enemy);
-        for (AbstractProp prop : props) drawObject(canvas, prop);
-        if (!hero.notValid()) drawHero(canvas, frame);
+        for (int index = 0; index < state.sprites.length; index++) {
+            int geometry = index * SPRITE_COMPONENTS;
+            drawSprite(canvas, state.sprites[index], state.spriteGeometry[geometry],
+                    state.spriteGeometry[geometry + 1], state.spriteGeometry[geometry + 2],
+                    state.spriteGeometry[geometry + 3]);
+        }
+        if (state.heroVisible) drawHero(canvas, frame, state);
 
-        drawHud(canvas, frame.pixelScale);
-        boolean shieldActive = chargeShieldFrames > 0;
+        drawHud(canvas, frame.pixelScale, state);
+        boolean shieldActive = state.shieldFrames > 0;
         float chargeBarFraction = shieldActive
-                ? chargeShieldFrames / (float) CHARGE_SHIELD_DURATION_FRAMES
-                : charge / (float) CHARGE_CAPACITY;
+                ? state.shieldFrames / (float) CHARGE_SHIELD_DURATION_FRAMES
+                : state.charge / (float) CHARGE_CAPACITY;
         chargeBarOverlay.draw(canvas, frame.width, frame.height, frame.pixelScale,
                 chargeBarFraction, shieldActive);
-        if (gameOver) {
+        if (state.gameOver) {
             paint.setTextSize(26f * frame.pixelScale);
             float x = (frame.width - paint.measureText(gameOverLabel)) / 2;
             canvas.drawText(gameOverLabel, x, frame.height / 2f, paint);
         }
     }
 
-    private void drawHud(Canvas canvas, float scale) {
-        int hp = Math.max(0, hero.getHp());
-        float health = clamp(hp / (float) Math.max(1, hero.getMaxHp()), 0f, 1f);
+    private void drawHud(Canvas canvas, float scale, RenderState state) {
+        float health = clamp(state.hp / (float) Math.max(1, state.maxHp), 0f, 1f);
         float left = 12f * scale;
         float width = 168f * scale;
         float top = 12f * scale;
@@ -472,36 +478,85 @@ public class AircraftGame extends BaseGame {
         paint.setColor(Color.WHITE);
         paint.setShadowLayer(2f * scale, 0f, scale, Color.BLACK);
         paint.setTextSize(18f * scale);
-        String healthText = healthLabel + " " + hp;
+        String healthText = healthLabel + " " + state.hp;
         canvas.drawText(healthText, left + (width - paint.measureText(healthText)) / 2f,
                 31f * scale, paint);
         paint.setTextSize(24f * scale);
-        canvas.drawText(scoreLabel + " " + score, left, 65f * scale, paint);
+        canvas.drawText(scoreLabel + " " + state.score, left, 65f * scale, paint);
         paint.clearShadowLayer();
     }
 
-    private void drawObject(Canvas canvas, AbstractFlyingObject object) {
-        drawSprite(canvas, object.getImage(), object.getLocationX(), object.getLocationY(),
-                object.getWidth(), object.getHeight());
-    }
-
-    private void drawHero(Canvas canvas, Playfield frame) {
-        // 绘制可预览逻辑更新后收到的触点，碰撞仍使用本帧已处理的位置。
-        PointF target = isPaused() || gameOver ? null : touchTarget.get();
-        float x = target == null ? hero.getLocationX() : clampHeroX(target.x, frame);
-        float y = target == null ? hero.getLocationY() : clampHeroY(target.y, frame);
-        float width = hero.getWidth();
-        float height = hero.getHeight();
-        healingOverlay.draw(canvas, x, y, width, frame.pixelScale);
+    private void drawHero(Canvas canvas, Playfield frame, RenderState state) {
+        // 使用最新触点预览拖拽，碰撞仍使用逻辑线程已应用的位置。
+        PointF target = isPaused() || state.gameOver ? null : touchTarget.get();
+        float width = state.heroWidth;
+        float height = state.heroHeight;
+        float x = target == null ? state.heroX : clampHeroCoordinate(target.x, width, frame.width);
+        float y = target == null ? state.heroY : clampHeroCoordinate(target.y, height, frame.height);
+        healingOverlay.draw(canvas, x, y, width, frame.pixelScale, state.healingFrames);
         int previousAlpha = paint.getAlpha();
-        int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - heroInvulnerabilityFrames;
-        if (chargeShieldFrames == 0 && heroInvulnerabilityFrames > 0
+        int elapsedFrames = HERO_HIT_INVULNERABILITY_FRAMES - state.heroInvulnerabilityFrames;
+        if (state.shieldFrames == 0 && state.heroInvulnerabilityFrames > 0
                 && elapsedFrames / HERO_HIT_BLINK_PHASE_FRAMES % 2 == 0) {
             paint.setAlpha(HERO_HIT_DIM_ALPHA);
         }
-        drawSprite(canvas, hero.getImage(), x, y, width, height);
+        drawSprite(canvas, heroImage, x, y, width, height);
         paint.setAlpha(previousAlpha);
         invincibilityOverlay.draw(canvas, x, y, width, height, frame.pixelScale,
-                chargeShieldFrames, CHARGE_SHIELD_DURATION_FRAMES);
+                state.shieldFrames, CHARGE_SHIELD_DURATION_FRAMES);
+    }
+
+    /** 仅在逻辑线程构造，发布后只由绘制线程读取。 */
+    static final class RenderState {
+        final Bitmap[] sprites;
+        // 每个飞行物依次存放中心 X、中心 Y、宽度和高度。
+        final float[] spriteGeometry;
+        final float backgroundScale, backgroundLeft, scrollY;
+        final float heroX, heroY, heroWidth, heroHeight;
+        final boolean heroVisible, gameOver;
+        final int hp, maxHp, score, charge, shieldFrames, heroInvulnerabilityFrames, healingFrames;
+        final long freezeUntilMs;
+
+        private RenderState(AircraftGame game) {
+            int spriteCount = game.enemyBullets.size() + game.heroBullets.size()
+                    + game.enemies.size() + game.props.size();
+            sprites = new Bitmap[spriteCount];
+            spriteGeometry = new float[spriteCount * SPRITE_COMPONENTS];
+            int index = copySprites(game.enemyBullets, 0);
+            index = copySprites(game.heroBullets, index);
+            index = copySprites(game.enemies, index);
+            copySprites(game.props, index);
+            backgroundScale = game.backgroundScale;
+            backgroundLeft = game.backgroundLeft;
+            scrollY = game.scrollY;
+            heroX = game.hero.getLocationX();
+            heroY = game.hero.getLocationY();
+            heroWidth = game.hero.getWidth();
+            heroHeight = game.hero.getHeight();
+            heroVisible = !game.hero.notValid();
+            gameOver = game.gameOver;
+            hp = Math.max(0, game.hero.getHp());
+            maxHp = game.hero.getMaxHp();
+            score = game.score;
+            charge = game.charge;
+            shieldFrames = game.chargeShieldFrames;
+            heroInvulnerabilityFrames = game.heroInvulnerabilityFrames;
+            healingFrames = game.healingOverlay.getRemainingFrames();
+            freezeUntilMs = game.freezeOverlay.getVisibleUntilMs();
+        }
+
+        private int copySprites(List<? extends AbstractFlyingObject> objects, int startIndex) {
+            int index = startIndex;
+            for (int i = 0; i < objects.size(); i++, index++) {
+                AbstractFlyingObject object = objects.get(i);
+                sprites[index] = object.getImage();
+                int geometry = index * SPRITE_COMPONENTS;
+                spriteGeometry[geometry] = object.getLocationX();
+                spriteGeometry[geometry + 1] = object.getLocationY();
+                spriteGeometry[geometry + 2] = object.getWidth();
+                spriteGeometry[geometry + 3] = object.getHeight();
+            }
+            return index;
+        }
     }
 }

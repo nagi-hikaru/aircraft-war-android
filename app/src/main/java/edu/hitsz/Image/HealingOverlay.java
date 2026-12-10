@@ -22,7 +22,11 @@ public final class HealingOverlay {
         if (remainingFrames > 0) remainingFrames--;
     }
 
-    public void draw(Canvas canvas, float x, float y, float heroWidth, float scale) {
+    public int getRemainingFrames() {
+        return remainingFrames;
+    }
+
+    public void draw(Canvas canvas, float x, float y, float heroWidth, float scale, int remainingFrames) {
         if (remainingFrames == 0) return;
 
         float remaining = remainingFrames / (float) DURATION_FRAMES;

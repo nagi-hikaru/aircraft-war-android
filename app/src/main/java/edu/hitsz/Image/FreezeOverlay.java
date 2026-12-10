@@ -33,7 +33,11 @@ public final class FreezeOverlay {
         visibleUntilMs = SystemClock.elapsedRealtime() + DURATION_MS;
     }
 
-    public void draw(Canvas canvas, float width, float height) {
+    public long getVisibleUntilMs() {
+        return visibleUntilMs;
+    }
+
+    public void draw(Canvas canvas, float width, float height, long visibleUntilMs) {
         long remainingMs = visibleUntilMs - SystemClock.elapsedRealtime();
         if (remainingMs <= 0) return;
 
