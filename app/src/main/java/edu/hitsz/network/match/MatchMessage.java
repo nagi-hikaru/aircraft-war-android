@@ -3,6 +3,7 @@ package edu.hitsz.network.match;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+/** 联机协议的消息名称与 JSON 编解码入口。 */
 final class MatchMessage {
     static final String JOIN = "JOIN";
     static final String WAITING = "WAITING";

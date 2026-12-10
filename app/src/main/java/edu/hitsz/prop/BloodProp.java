@@ -3,7 +3,7 @@ package edu.hitsz.prop;
 import edu.hitsz.aircraft.instance.HeroAircraft;
 import edu.hitsz.game.GameConfig;
 
-//DONE: 添加道具类，实现对英雄机增加生命值的效果
+/** 给英雄机恢复配置指定的生命值。 */
 public class BloodProp extends AbstractProp {
 
     private static final int INCREASE_HP = GameConfig.getValue("increaseHp");

@@ -15,7 +15,7 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
-/** Main-thread session state around OkHttp's asynchronous WebSocket. */
+/** 将 OkHttp 的异步 WebSocket 回调转入主线程，统一维护连接和对局状态。 */
 public final class MatchClient implements AutoCloseable {
     public enum Outcome { WIN, LOSS, DRAW }
 
@@ -48,7 +48,7 @@ public final class MatchClient implements AutoCloseable {
         this.listener = listener;
     }
 
-    // Keep the same socket while Android starts the game activity.
+    /** 用一次性令牌将连接交给游戏页，超时未接收时关闭连接。 */
     public String prepareHandoff() {
         String token = UUID.randomUUID().toString();
         listener = null;
@@ -64,6 +64,7 @@ public final class MatchClient implements AutoCloseable {
         return PENDING_HANDOFFS.remove(token);
     }
 
+    /** 接回会话监听器，并补发页面交接期间记录的对手或断线状态。 */
     public void attachToMatch(Listener listener) {
         this.listener = listener;
         listener.onMatchStarted(opponentName);

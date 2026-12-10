@@ -3,6 +3,7 @@ package edu.hitsz.music;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+/** 持久化首页和游戏页面共用的声音开关。 */
 public final class GameAudioSettings {
     private static final String KEY = "enabled";
 

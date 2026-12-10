@@ -4,7 +4,7 @@ import edu.hitsz.aircraft.shootmode.StraightShoot;
 
 import java.util.Timer;
 
-//DONE: 精锐敌机
+/** 使用直线射击策略、可被冰冻暂时定身的精锐敌机。 */
 public class ElitePlusEnemy extends AbstractEnemy {
     @Override
     public int getChargeReward() {

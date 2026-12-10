@@ -30,6 +30,7 @@ import edu.hitsz.game.AircraftGame;
 import edu.hitsz.game.Difficulty;
 import edu.hitsz.utils.PlayerSettings;
 
+/** 管理一局游戏的页面生命周期、音频、联机事件和结算操作。 */
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
     static final String EXTRA_MATCH_TOKEN = "match_token";
     private static final long COUNTDOWN_SECONDS = 3;
@@ -175,6 +176,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         pauseMessage.setVisibility(paused && finalScore == null ? View.VISIBLE : View.GONE);
     }
 
+    // 页面可交互后才能倒计时，联机还需要等待服务端发来开局消息。
     private void startCountdownIfReady() {
         if (!visible || !hasWindowFocus() || isFinishing() || gameStarted || countdownEnd != 0
                 || finalScore != null || matchEndTitle != 0 || (online && opponentName == null)) return;
@@ -188,6 +190,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             stopCountdown();
             return;
         }
+        // 按单调时钟计算剩余时间，主线程延迟后仍能显示正确秒数。
         long remaining = countdownEnd - SystemClock.uptimeMillis();
         if (remaining <= 0) {
             stopCountdown();
@@ -296,6 +299,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             if (!online) {
                 showResult();
             } else if (matchClient != null) {
+                // 阵亡后保持 WebSocket 连接，继续接收对手比分和服务端结算。
                 matchClient.sendDeath(score);
                 if (matchClient != null) {
                     if (audioEnabled && effects != null) effects.playGameOver();
@@ -448,6 +452,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             return;
         }
         if (finalScore == null) return;
+        // 上传期间锁定结算操作。失败时恢复按钮，允许重试。
         dialog.setResultActionsEnabled(false);
         CloudRankClient.saveBest(difficulty, playerName, finalScore, newBest -> onScoreSaved(true, newBest), () -> {
             if (isFinishing() || isDestroyed()) return;

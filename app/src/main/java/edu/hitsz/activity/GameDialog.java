@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import edu.hitsz.R;
 
+/** 游戏内共用的弹窗容器，由调用页面绑定结算、匹配或确认操作。 */
 final class GameDialog extends Dialog {
     final Button secondary;
     final Button primary;

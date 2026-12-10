@@ -21,13 +21,13 @@ public abstract class AbstractFlyingObject {
     protected int speedY;
     private float pixelScale = 1f;
 
-    //图片, null 表示未设置
+    // 第一次读取时通过 ImageManager 取出共享贴图。
     protected Bitmap image = null;
 
-    //有效（生存）标记，标记为 false的对象会在下次刷新时清除
+    // 无效对象在当帧结算结束后由游戏循环移除。
     protected boolean isValid = true;
 
-    //freeze timer
+    // 子类用于在冻结或减速结束后恢复速度。
     protected Timer freezeTimer;
 
     public AbstractFlyingObject(float locationX, float locationY, int speedX, int speedY) {
@@ -77,9 +77,9 @@ public abstract class AbstractFlyingObject {
      * @return true: 我方被击中; false 我方未被击中
      */
     public boolean crash(AbstractFlyingObject flyingObject) {
-        // 缩放因子，用于控制 y轴方向区域范围
-        int factor = this instanceof AbstractAircraft ? 2 : 1; //我方
-        int fFactor = flyingObject instanceof AbstractAircraft ? 2 : 1;//对方
+        // 飞机沿纵向使用一半的贴图高度作为碰撞区域。
+        int factor = this instanceof AbstractAircraft ? 2 : 1;
+        int fFactor = flyingObject instanceof AbstractAircraft ? 2 : 1;
 
         float halfWidth = (flyingObject.getWidth() + getWidth()) / 2f;
         float halfHeight = (flyingObject.getHeight() / fFactor + getHeight() / factor) / 2f;
@@ -138,11 +138,7 @@ public abstract class AbstractFlyingObject {
     }
 
 
-    /**
-     * 标记消失
-     * isValid = false.
-     * notValid() => true.
-     */
+    /** 标记对象失效，等待游戏循环统一回收。 */
     public void vanish() {
         isValid = false;
     }

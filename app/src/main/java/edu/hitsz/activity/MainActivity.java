@@ -21,6 +21,7 @@ import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 import edu.hitsz.utils.PlayerSettings;
 
+/** 首页入口，管理共用背景上的菜单、难度选择和排行榜，并发起游戏页面跳转。 */
 public class MainActivity extends ComponentActivity {
     static final String EXTRA_SHOW_RANK = "show_rank";
     static final String EXTRA_RANK_PLAYER_NAME = "rank_player_name";
@@ -171,6 +172,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showPage(int page) {
+        // 离开排行榜时取消其异步查询。页面切换只替换内容区。
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);

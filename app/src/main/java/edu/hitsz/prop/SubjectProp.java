@@ -6,7 +6,7 @@ import edu.hitsz.bullet.BaseBullet;
 import java.util.ArrayList;
 import java.util.List;
 
-//DONE: 抽象道具类，定义道具的抽象行为，并注册观察者
+/** 维护一局游戏中可接收炸弹或冰冻效果的飞行物。 */
 public abstract class SubjectProp extends AbstractProp {
 
     protected static List<AbstractFlyingObject> observers = new ArrayList<>();
@@ -44,6 +44,7 @@ public abstract class SubjectProp extends AbstractProp {
         observers.remove(observer);
     }
 
+    /** 新一局开始前清除旧飞行物的注册记录。 */
     public static void clearObservers() {
         observers.clear();
     }

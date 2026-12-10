@@ -10,7 +10,7 @@ import java.util.Set;
 
 import edu.hitsz.R;
 
-/** Plays short effects for one game. Call on the main thread. */
+/** 在主线程控制一局游戏的短音效播放。 */
 public final class MySoundPool {
     private final SoundPool pool;
     private final Set<Integer> loaded = new HashSet<>();

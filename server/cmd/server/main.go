@@ -25,18 +25,17 @@ func main() {
 	os.Exit(run())
 }
 
+// run 组装配置、数据库和服务，并在收到退出信号后释放资源。
 func run() int {
 	configPath := flag.String("config", "configs/config.yaml", "path to the YAML configuration")
 	flag.Parse()
 
-	// 加载配置
 	cfg, err := config.Load(*configPath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
 
-	// 创建日志
 	log, err := logger.New(cfg.LogLevel)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -45,7 +44,6 @@ func run() int {
 	// 刷新日志缓冲区
 	defer func() { _ = log.Sync() }()
 
-	// 创建上下文
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -57,7 +55,6 @@ func run() int {
 	}
 	defer rankStore.Close()
 
-	// 创建服务器
 	gin.SetMode(gin.ReleaseMode)
 	matchLogger := log.Named("match")
 	matchServer := server.NewHTTPServer(
@@ -70,7 +67,6 @@ func run() int {
 	)
 	rankServer.ReadTimeout = 5 * time.Second
 
-	// 启动服务
 	if err := server.Serve(ctx, matchServer, rankServer, log); err != nil {
 		log.Error("server stopped with an error", zap.Error(err))
 		return 1

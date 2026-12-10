@@ -41,6 +41,7 @@ final class SqliteRankDao implements RankDao {
         SQLiteDatabase db = helper.getWritableDatabase();
         ContentValues values = RankDbHelper.valuesFor(rank);
         String difficulty = rank.difficulty.key;
+        // 在同一事务内更新最高分或补录首次成绩，保持每个用户名和难度组合唯一。
         db.beginTransaction();
         try {
             boolean saved = db.update(RankDbHelper.TABLE, values, PLAYER + " AND score < ?",

@@ -93,6 +93,7 @@ func handleMatchConnection(ctx context.Context, conn *websocket.Conn, rooms *mat
 	}
 }
 
+// writeMatchMessages 串行发送队列中的消息和定时心跳。
 func writeMatchMessages(client *matchClient, conn *websocket.Conn) error {
 	ping := time.NewTicker(matchPingInterval)
 	defer ping.Stop()

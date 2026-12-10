@@ -3,6 +3,7 @@ package edu.hitsz.utils;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+/** 使用应用私有设置保存本机的用户名。 */
 public final class PlayerSettings {
     private static final String PLAYER_NAME = "player_name";
 

@@ -13,12 +13,14 @@ import (
 	"go.uber.org/zap"
 )
 
+// Entry 表示一个用户名在指定难度下的最高分。
 type Entry struct {
 	Name       string `json:"name"`
 	Difficulty string `json:"difficulty"`
 	Score      int64  `json:"score"`
 }
 
+// Outcome 表示提交成绩后数据库记录的变化。
 type Outcome string
 
 const (
@@ -27,6 +29,7 @@ const (
 	Unchanged Outcome = "unchanged"
 )
 
+// Submission 返回此次提交结果及数据库中保留的成绩。
 type Submission struct {
 	Outcome Outcome `json:"outcome"`
 	Entry   Entry   `json:"entry"`
@@ -45,10 +48,11 @@ type submitRequest struct {
 
 const entriesPath = "/api/v1/leaderboards/:difficulty/entries"
 
+// NewRouter 处理云榜查询、成绩提交与删除，并把持久化交给数据存储。
 func NewRouter(store leaderboardStore, logger *zap.Logger) *gin.Engine {
 	router := gin.New()
 	router.HandleMethodNotAllowed = true
-	// Decode each parameter once, keeping encoded slashes inside a username.
+	// 先匹配编码后的路径，再解码一次，保留用户名中编码后的斜杠。
 	router.UseEscapedPath = true
 	router.UnescapePathValues = false
 	router.GET("/health", func(c *gin.Context) {

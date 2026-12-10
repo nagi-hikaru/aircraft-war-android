@@ -18,6 +18,7 @@ import edu.hitsz.prop.BulletPlusProp;
 import edu.hitsz.prop.BulletProp;
 import edu.hitsz.prop.FreezeProp;
 
+/** 根据被击落敌机的类型和掉落池生成道具，并继承敌机的屏幕比例。 */
 public final class PropFactory {
     private interface PickupConstructor {
         AbstractProp create(float x, float y, int speedX, int speedY);

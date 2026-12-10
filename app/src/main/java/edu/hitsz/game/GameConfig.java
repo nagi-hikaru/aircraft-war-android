@@ -8,6 +8,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Properties;
 
+/** 从 assets/config 加载通用和难度参数，在创建英雄机和工厂前完成初始化。 */
 public final class GameConfig {
     private static volatile GameConfig instance;
 

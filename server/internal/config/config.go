@@ -16,6 +16,7 @@ type Config struct {
 	MySQL     MySQL  `mapstructure:"mysql"`
 }
 
+// MySQL 保存应用访问数据库所需的连接参数。
 type MySQL struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
@@ -24,7 +25,7 @@ type MySQL struct {
 	Database string `mapstructure:"database"`
 }
 
-// Load 返回配置指针，出错时返回 nil。
+// Load 读取指定 YAML，并应用 AIRCRAFT_ 前缀的环境变量覆盖。
 func Load(path string) (*Config, error) {
 	settings := viper.New()
 	settings.SetConfigFile(path)

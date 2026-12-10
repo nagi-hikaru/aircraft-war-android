@@ -6,6 +6,7 @@ import edu.hitsz.game.Difficulty;
 import edu.hitsz.game.GameConfig;
 import edu.hitsz.prop.SubjectProp;
 
+/** 按难度读取敌机属性，统一生成位置、应用屏幕比例并注册道具观察者。 */
 public abstract class EnemyFactory {
     private final Class<? extends AbstractEnemy> enemyType;
     private final boolean observesProps;

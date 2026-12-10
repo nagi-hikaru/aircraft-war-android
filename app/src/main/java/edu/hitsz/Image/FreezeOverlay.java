@@ -7,8 +7,9 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.SystemClock;
 
+/** 绘制画面两侧的霜冻效果，结束前逐渐淡出。 */
 public final class FreezeOverlay {
-    // Enemy bullets and ace enemies have the longest timed freeze.
+    // 显示时长与敌方子弹、王牌敌机的最长冻结时间一致。
     private static final int DURATION_MS = 5000;
     private static final int FADE_OUT_MS = 450;
     private static final int MAX_ALPHA = 195;

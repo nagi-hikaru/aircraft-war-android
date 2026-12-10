@@ -24,6 +24,7 @@ import edu.hitsz.prop.BulletPlusProp;
 import edu.hitsz.prop.BulletProp;
 import edu.hitsz.prop.FreezeProp;
 
+/** 集中解码与缓存游戏素材，按飞行物类型和弹道样式选择贴图。 */
 public final class ImageManager {
     private static final float ENEMY_SPRITE_SCALE = 1.30f;
     private static final float PROP_SPRITE_SCALE = 1.25f;

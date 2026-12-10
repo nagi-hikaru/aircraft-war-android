@@ -6,7 +6,7 @@ import edu.hitsz.bullet.BaseBullet;
 import java.util.LinkedList;
 import java.util.List;
 
-//DONE: 直线射击模式
+/** 以飞机为中心排开子弹，沿竖直方向发射。 */
 public class StraightShoot extends ShootMode {
 
     /**

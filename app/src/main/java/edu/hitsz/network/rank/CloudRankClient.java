@@ -25,7 +25,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
-/** Requests share the game's network client and deliver callbacks on the main thread. */
+/** 请求云排行榜接口，在网络线程解析响应，在主线程交付结果。 */
 public final class CloudRankClient {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
@@ -48,6 +48,7 @@ public final class CloudRankClient {
         }, success, failure);
     }
 
+    /** 提交当前难度的成绩，成功回调的布尔值表示是否新增记录或刷新最高分。 */
     public static void saveBest(Difficulty difficulty, String name, int score,
                                 Consumer<Boolean> success, Runnable failure) {
         Request.Builder request = entries(difficulty);
@@ -73,7 +74,7 @@ public final class CloudRankClient {
             unavailable(failure);
             return;
         }
-        // The server trims names. Keep literal dot usernames from becoming path navigation.
+        // 保留只含点的用户名以免被 URL 规范化，服务端解码后会清理尾部空格。
         String segment = name.equals(".") || name.equals("..") ? name + " " : name;
         Request request = new Request.Builder().url(url.newBuilder().addPathSegment(segment).build())
                 .delete().build();

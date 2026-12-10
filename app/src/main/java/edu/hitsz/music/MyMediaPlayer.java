@@ -7,7 +7,7 @@ import android.util.Log;
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 
-/** Controls the two looping tracks for one game. Call on the main thread. */
+/** 在主线程管理一局游戏的普通关卡与 Boss 循环音乐。 */
 public final class MyMediaPlayer {
     private final MediaPlayer normalPlayer;
     private final MediaPlayer bossPlayer;

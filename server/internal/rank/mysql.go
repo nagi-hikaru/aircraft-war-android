@@ -20,10 +20,12 @@ import (
 //go:embed schema.sql
 var schema string
 
+// Store 通过 GORM 访问 MySQL 的云榜表。
 type Store struct {
 	db *gorm.DB
 }
 
+// OpenMySQL 配置连接池，等数据库可访问后初始化云榜表。
 func OpenMySQL(ctx context.Context, settings config.MySQL) (*Store, error) {
 	connection := mysql.NewConfig()
 	connection.Net = "tcp"
@@ -83,6 +85,7 @@ func waitForMySQL(ctx context.Context, db *sql.DB) error {
 	}
 }
 
+// Close 关闭底层数据库连接池。
 func (store *Store) Close() error {
 	db, err := store.db.DB()
 	if err != nil {
@@ -91,6 +94,7 @@ func (store *Store) Close() error {
 	return db.Close()
 }
 
+// List 按分数降序返回指定难度的成绩，同分时优先返回更早取得分数的记录。
 func (store *Store) List(ctx context.Context, difficulty string) ([]Entry, error) {
 	entries := make([]Entry, 0)
 	err := store.db.WithContext(ctx).Table("leaderboard_entries").Select("name", "difficulty", "score").
@@ -98,10 +102,11 @@ func (store *Store) List(ctx context.Context, difficulty string) ([]Entry, error
 	return entries, err
 }
 
+// SaveBest 按难度和用户名原子地写入最高分，并返回本次更新的结果。
 func (store *Store) SaveBest(ctx context.Context, entry Entry) (Submission, error) {
 	saved := Submission{Entry: entry}
 	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// Compare against the old score before assigning the new score.
+		// 先用旧分数判断是否更新时间，再写入最高分。
 		result := tx.Exec(`INSERT INTO leaderboard_entries (difficulty, name, score)
 		VALUES (?, ?, ?) AS submitted
 		ON DUPLICATE KEY UPDATE
@@ -120,7 +125,7 @@ func (store *Store) SaveBest(ctx context.Context, entry Entry) (Submission, erro
 		default:
 			return fmt.Errorf("unexpected row count saving leaderboard entry: %d", result.RowsAffected)
 		}
-		// Read before committing so a concurrent update cannot change this response.
+		// 提交事务前读取保留的分数，确保响应对应本次写入。
 		return tx.Table("leaderboard_entries").Select("score").
 			Where("difficulty = ? AND name = ?", entry.Difficulty, entry.Name).Take(&saved.Entry).Error
 	})
@@ -130,6 +135,7 @@ func (store *Store) SaveBest(ctx context.Context, entry Entry) (Submission, erro
 	return saved, nil
 }
 
+// Delete 清除指定难度下的用户名记录，返回记录是否存在。
 func (store *Store) Delete(ctx context.Context, difficulty, name string) (bool, error) {
 	result := store.db.WithContext(ctx).Table("leaderboard_entries").
 		Where("difficulty = ? AND name = ?", difficulty, name).Delete(&Entry{})

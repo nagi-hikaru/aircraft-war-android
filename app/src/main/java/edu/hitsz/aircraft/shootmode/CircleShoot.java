@@ -7,7 +7,7 @@ import edu.hitsz.bullet.BulletStyle;
 import java.util.LinkedList;
 import java.util.List;
 
-//DONE: 圆形射击模式
+/** 按等角间隔向周围发射子弹。 */
 public class CircleShoot extends ShootMode {
 
     /**

@@ -4,7 +4,7 @@ import edu.hitsz.aircraft.shootmode.StraightShoot;
 
 import java.util.Timer;
 
-//DONE: 精英敌机
+/** 使用直线射击策略的精英敌机。 */
 public class EliteEnemy extends AbstractEnemy {
     @Override
     public int getChargeReward() {

@@ -40,15 +40,17 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 
+/** 维护一局游戏的飞机、弹道、道具和得分，并将对局事件交给上层页面。 */
 public class AircraftGame extends BaseGame {
     private static final int EDGE_EXCLUSION_HEIGHT_DP = 200;
-    // Each update is 40 ms. Blink in six phases of three updates each.
+    // 每次逻辑更新间隔目标为 40 毫秒，每三次更新切换一次闪烁明暗。
     private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
     private static final int HERO_HIT_INVULNERABILITY_FRAMES = 6 * HERO_HIT_BLINK_PHASE_FRAMES;
     private static final int HERO_HIT_DIM_ALPHA = 90;
     private static final int CHARGE_CAPACITY = 100;
     private static final int CHARGE_SHIELD_DURATION_FRAMES = 100;
 
+    /** 游戏线程发出的音效、比分和结算事件。页面可将回调转交主线程处理。 */
     public interface GameEvents {
         void onBossChanged(boolean active);
         void onBulletHit();
@@ -81,6 +83,7 @@ public class AircraftGame extends BaseGame {
     private final int maxEnemies, spawnCycle, shootCycle, enemyShootCycle;
     private final int eliteWeight, plusWeight, proWeight;
 
+    // 主线程只发布最新的触点，游戏线程统一更新英雄机的碰撞坐标。
     private final AtomicReference<PointF> touchTarget = new AtomicReference<>();
     private int leftGestureInset;
     private int rightGestureInset;
@@ -108,7 +111,7 @@ public class AircraftGame extends BaseGame {
         GameConfig.init(context.getAssets());
         ImageManager.init(context.getResources());
         background = ImageManager.loadBackground(context.getResources(), difficulty);
-        // Reflect each vertical repeat so the adjoining image edges line up.
+        // 纵向镜像平铺使滚动背景的相邻边缘衔接。
         backgroundShader = new BitmapShader(background, Shader.TileMode.CLAMP, Shader.TileMode.MIRROR);
         backgroundPaint.setShader(backgroundShader);
         freezeOverlay = new FreezeOverlay(ImageManager.getFreezeOverlayImage());
@@ -210,6 +213,7 @@ public class AircraftGame extends BaseGame {
         if (previous == null) {
             moveHero(current.width / 2f, current.height - hero.getHeight(), current);
         } else {
+            // 尺寸变化前的触点坐标已失效，现有飞行物按新旧画布比例重定位。
             touchTarget.set(null);
             float scaleX = current.width / previous.width;
             float scaleY = current.height / previous.height;
@@ -263,6 +267,7 @@ public class AircraftGame extends BaseGame {
         for (BaseBullet bullet : enemyBullets) bullet.forward(frame.width, frame.height);
         for (AbstractProp prop : props) prop.forward(frame.width, frame.height);
 
+        // 先结算碰撞与拾取，再统一清除这一帧的无效对象。
         checkCollisions();
         if (!hero.notValid()) collectProps();
         if (activeBoss != null && activeBoss.notValid()) {
@@ -354,6 +359,7 @@ public class AircraftGame extends BaseGame {
         }
     }
 
+    /** 受击闪烁和充能护盾共用伤害入口，两种状态均会阻挡伤害。 */
     private void damageHero(int damage) {
         if (chargeShieldFrames > 0 || heroInvulnerabilityFrames > 0 || hero.notValid()) return;
         int previousHp = hero.getHp();
@@ -363,6 +369,7 @@ public class AircraftGame extends BaseGame {
         }
     }
 
+    /** 护盾开启时暂停蓄能，蓄满后立即消耗进度并启动护盾。 */
     private void awardCharge(AbstractEnemy enemy) {
         if (chargeShieldFrames > 0) return;
         charge += enemy.getChargeReward();
@@ -391,6 +398,7 @@ public class AircraftGame extends BaseGame {
     }
 
     private void activateBomb(BombProp bomb) {
+        // 记录爆炸前存活的敌机，只给本次爆炸消灭的敌机计入充能。
         List<AbstractEnemy> aliveBeforeBlast = new ArrayList<>();
         for (AbstractEnemy enemy : enemies) {
             if (!enemy.notValid()) aliveBeforeBlast.add(enemy);
@@ -470,7 +478,7 @@ public class AircraftGame extends BaseGame {
     }
 
     private void drawHero(Canvas canvas, Playfield frame) {
-        // Show input that arrived after the logic step without moving collision state.
+        // 绘制可预览逻辑更新后收到的触点，碰撞仍使用本帧已处理的位置。
         PointF target = isPaused() || gameOver ? null : touchTarget.get();
         float x = target == null ? hero.getLocationX() : clampHeroX(target.x, frame);
         float y = target == null ? hero.getLocationY() : clampHeroY(target.y, frame);

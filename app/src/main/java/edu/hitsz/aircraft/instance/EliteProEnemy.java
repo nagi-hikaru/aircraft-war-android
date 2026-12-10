@@ -4,7 +4,7 @@ import edu.hitsz.aircraft.shootmode.SpreadShoot;
 
 import java.util.Timer;
 
-//DONE: 王牌敌机
+/** 使用散射策略，受到冰冻时在一段时间内降低速度。 */
 public class EliteProEnemy extends AbstractEnemy {
     @Override
     public int getChargeReward() {

@@ -4,6 +4,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 
+/** 根据游戏逻辑传入的比例绘制充能进度或护盾剩余时间。 */
 public final class ChargeBarOverlay {
     private static final float HEIGHT = 12f;
     private static final float BOTTOM_MARGIN = 18f;

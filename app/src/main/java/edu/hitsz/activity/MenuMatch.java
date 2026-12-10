@@ -11,6 +11,7 @@ import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 import edu.hitsz.network.match.MatchClient;
 
+/** 管理匹配弹窗与等待阶段的连接，匹配成功后把会话交给游戏页。 */
 final class MenuMatch {
     private final Activity activity;
     private final Consumer<Intent> launchGame;

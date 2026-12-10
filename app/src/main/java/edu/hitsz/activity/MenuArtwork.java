@@ -36,6 +36,7 @@ import java.util.List;
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
 
+/** 从菜单原图裁切素材，并依据原图坐标放置按钮、标题和装饰图层。 */
 final class MenuArtwork {
     private static final int GOLD_GLOW = 0xFFFFBB58;
     private static final int BLUE_GLOW = 0xFF66D7FF;

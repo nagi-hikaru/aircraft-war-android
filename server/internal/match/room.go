@@ -46,6 +46,7 @@ type room struct {
 	players [2]roomPlayer
 }
 
+// matchmaker 按难度暂存等待者，并串行处理匹配、比分和断线事件。
 type matchmaker struct {
 	mu      sync.Mutex
 	waiting map[string]*matchClient
@@ -78,6 +79,7 @@ func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
 	}
 }
 
+// join 在调用方持锁时配对同难度玩家，或登记为该难度的等待者。
 func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
 	if client.room != nil || client.waitingDifficulty != "" {
 		client.sendError("already_joined")
@@ -118,6 +120,7 @@ func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
 	}
 }
 
+// updateScore 接受累计分数并拒绝分数回退，阵亡后冻结该玩家的成绩。
 func (game *room) updateScore(index int, score *int, dead bool) {
 	player := &game.players[index]
 	if player.dead {
@@ -144,6 +147,7 @@ func (game *room) updateScore(index int, score *int, dead bool) {
 	}
 }
 
+// finish 在双方阵亡时广播同一份结果，同分时保留空的胜者标识。
 func (game *room) finish() {
 	first, second := game.players[0], game.players[1]
 	result := matchResult{
@@ -169,6 +173,7 @@ func (game *room) release() {
 	}
 }
 
+// disconnect 清理掉线者的等待记录，或通知对手结束对局。
 func (rooms *matchmaker) disconnect(client *matchClient) {
 	rooms.mu.Lock()
 	defer rooms.mu.Unlock()

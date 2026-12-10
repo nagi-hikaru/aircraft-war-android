@@ -22,6 +22,7 @@ import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.utils.PlayerSettings;
 import okhttp3.Call;
 
+/** 协调本地和云端榜单，主线程统一更新列表、难度标签和个人排名。 */
 final class MenuRank {
     private final Activity activity;
     private final RankAdapter adapter;
@@ -61,6 +62,7 @@ final class MenuRank {
         adapter = new RankAdapter(activity);
         list.setAdapter(adapter);
         list.setOnItemLongClickListener((parent, row, position, id) -> {
+            // 新榜单加载时可能仍显示上一份结果，长按前校验记录来源。
             if (displayedDifficulty == selectedDifficulty && displayedCloud == cloud) {
                 confirmDelete(adapter.getItem(position));
             }
@@ -186,6 +188,7 @@ final class MenuRank {
     void refresh() {
         if (!isActive()) return;
         Difficulty requestedDifficulty = selectedDifficulty;
+        // 每次刷新生成新编号，让取消请求或切换标签后迟到的回调失效。
         int request = ++rankRequest;
         cancelList();
         if (retryButton.getVisibility() == View.VISIBLE) statusView.setVisibility(View.GONE);

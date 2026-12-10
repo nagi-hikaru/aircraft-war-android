@@ -7,7 +7,7 @@ import edu.hitsz.bullet.BulletStyle;
 import java.util.LinkedList;
 import java.util.List;
 
-//DONE: 散射射击模式
+/** 逐步改变子弹的横向速度，形成扇形弹道。 */
 public class SpreadShoot extends ShootMode {
 
     /**

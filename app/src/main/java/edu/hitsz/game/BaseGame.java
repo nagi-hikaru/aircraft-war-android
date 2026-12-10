@@ -10,10 +10,12 @@ import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
+/** 管理 Surface 生命周期，在同一后台线程内更新画面状态并绘制每一帧。 */
 public abstract class BaseGame extends SurfaceView
         implements SurfaceHolder.Callback, Runnable {
     private static final String TAG = "AircraftWar";
     private static final int FRAME_MS = 40;
+    /** 画布尺寸以实际像素记录，缩放比例用于换算素材大小和基础速度。 */
     protected static final class Playfield {
         private static final float REFERENCE_ART_WIDTH = 512f;
         private static final float REFERENCE_ART_HEIGHT = 768f;
@@ -29,7 +31,7 @@ public abstract class BaseGame extends SurfaceView
         }
 
         static float pixelScaleFor(int width, int height) {
-            // Keep the original proportions for art and movement on tall and wide surfaces.
+            // 取较短的缩放比例，使宽屏和窄屏上的素材与移动速度按同一比例换算。
             return Math.min(width / REFERENCE_ART_WIDTH, height / REFERENCE_ART_HEIGHT);
         }
     }
@@ -67,6 +69,7 @@ public abstract class BaseGame extends SurfaceView
         Thread thread = gameThread;
         if (thread == null) return;
         thread.interrupt();
+        // 等待绘制线程退出，确保 Surface 销毁回调返回后画布已无人使用。
         boolean interrupted = false;
         while (thread.isAlive()) {
             try {
@@ -85,6 +88,7 @@ public abstract class BaseGame extends SurfaceView
     public void run() {
         while (running) {
             long start = android.os.SystemClock.uptimeMillis();
+            // 整帧使用同一份尺寸快照，尺寸变化先应用到对象位置，再进入逻辑和绘制。
             Playfield frame = playfield;
             if (frame != null) {
                 if (appliedPlayfield == null || appliedPlayfield.width != frame.width
@@ -116,6 +120,7 @@ public abstract class BaseGame extends SurfaceView
         }
     }
 
+    /** 暂停逻辑更新，保留游戏画面的绘制。 */
     public final void setPaused(boolean paused) {
         this.paused = paused;
     }

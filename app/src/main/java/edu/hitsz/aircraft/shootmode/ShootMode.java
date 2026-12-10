@@ -9,7 +9,7 @@ import edu.hitsz.bullet.HeroBullet;
 
 import java.util.List;
 
-//DONE: 抽象的射击模式
+/** 封装射击策略，由各子类决定子弹出射位置和速度。 */
 public abstract class ShootMode {
 
     protected AbstractAircraft aircraft;
