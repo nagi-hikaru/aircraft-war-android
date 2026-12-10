@@ -11,12 +11,15 @@ import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
+import java.util.concurrent.TimeUnit;
+
 /** 独立步进游戏逻辑，并在绘制线程显示最新的画面快照。 */
 public abstract class BaseGame<RenderState> extends SurfaceView
         implements SurfaceHolder.Callback {
     private static final String TAG = "AircraftWar";
     private static final long UPDATE_INTERVAL_MS = 40;
-    private static final long RENDER_INTERVAL_MS = 40;
+    private static final int TARGET_RENDER_FPS = 60;
+    private static final long RENDER_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(1) / TARGET_RENDER_FPS;
     private static final int MAX_UPDATES_PER_CYCLE = 3;
     private static final long PAUSED = -1;
 
@@ -154,10 +157,20 @@ public abstract class BaseGame<RenderState> extends SurfaceView
     }
 
     private void runRendering(SurfaceHolder holder) {
+        long nextRenderAt = System.nanoTime();
         while (running) {
-            long startedAt = SystemClock.uptimeMillis();
+            long startedAt = System.nanoTime();
+            if (startedAt - nextRenderAt >= RENDER_INTERVAL_NANOS) {
+                // 跳过已错过的绘制时隙，让下一帧回到正常节奏。
+                nextRenderAt = startedAt;
+            }
+            nextRenderAt += RENDER_INTERVAL_NANOS;
             if (latestFrame != null) renderFrame(holder);
-            if (!sleepUntil(startedAt + RENDER_INTERVAL_MS)) return;
+            try {
+                TimeUnit.NANOSECONDS.sleep(nextRenderAt - System.nanoTime());
+            } catch (InterruptedException e) {
+                return;
+            }
         }
     }
 
