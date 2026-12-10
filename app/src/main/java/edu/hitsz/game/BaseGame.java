@@ -171,7 +171,13 @@ public abstract class BaseGame<RenderState> extends SurfaceView
     }
 
     private void renderFrame(SurfaceHolder holder) {
-        Canvas canvas = holder.lockCanvas();
+        Canvas canvas;
+        try {
+            canvas = holder.lockHardwareCanvas();
+        } catch (IllegalStateException unavailableSurface) {
+            // Surface 重建时可能暂时无法锁定画布，等待下一帧重试。
+            return;
+        }
         if (canvas == null) return;
         try {
             canvas.drawColor(Color.BLACK);
