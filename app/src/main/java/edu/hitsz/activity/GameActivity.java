@@ -22,6 +22,7 @@ import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.music.MyMediaPlayer;
 import edu.hitsz.music.MySoundPool;
 import edu.hitsz.network.match.MatchClient;
+import edu.hitsz.network.rank.CloudRankClient;
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
@@ -55,6 +56,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private String playerName;
     private long finishedAt;
     private String savedPlayerName;
+    private boolean savedToCloud;
     private boolean online;
     private MatchClient matchClient;
     private GameDialog matchDialog;
@@ -121,7 +123,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         super.onStart();
         visible = true;
         applyImmersiveMode();
-        if (online) {
+        if (savedPlayerName != null) {
+            openRanking();
+        } else if (online) {
             if (matchEndTitle != 0) {
                 showMatchEnd();
             } else if (matchClient != null) {
@@ -129,8 +133,6 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             } else {
                 endMatch(R.string.match_interrupted, getString(R.string.match_connection_lost));
             }
-        } else if (savedPlayerName != null) {
-            openRanking();
         } else if (finalScore != null) {
             showResult();
         } else {
@@ -381,6 +383,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             setResult(RESULT_OK, new Intent().putExtra(Difficulty.EXTRA, difficulty.key));
             finish();
         });
+        if (matchEndTitle == R.string.match_win || matchEndTitle == R.string.match_loss
+                || matchEndTitle == R.string.match_draw) {
+            matchDialog.showCloudUpload(view -> uploadScore(matchDialog));
+        }
         matchDialog.setOnCancelListener(dialog -> finish());
         matchDialog.show();
     }
@@ -408,6 +414,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         resultDialog.secondary.setOnClickListener(view -> startActivity(new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         resultDialog.primary.setOnClickListener(view -> saveScore());
+        resultDialog.showCloudUpload(view -> uploadScore(resultDialog));
         resultDialog.setCancelable(false);
         resultDialog.show();
     }
@@ -419,41 +426,51 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         }
         Rank record = new Rank(rankId, playerName, finalScore, finishedAt, difficulty);
         RankDao dao = RankStore.get(this);
-        setResultActionsEnabled(false);
+        resultDialog.setResultActionsEnabled(false);
 
         RankStore.execute(() -> {
             try {
                 boolean newBest = dao.saveBest(record);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    savedPlayerName = playerName;
-                    if (visible) {
-                        if (!newBest) {
-                            Toast.makeText(this, R.string.rank_best_unchanged, Toast.LENGTH_SHORT).show();
-                        }
-                        openRanking();
-                    }
-                });
+                runOnUiThread(() -> onScoreSaved(false, newBest));
             } catch (RuntimeException error) {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    setResultActionsEnabled(true);
+                    resultDialog.setResultActionsEnabled(true);
                     Toast.makeText(this, R.string.rank_save_failed, Toast.LENGTH_SHORT).show();
                 });
             }
         });
     }
 
-    private void setResultActionsEnabled(boolean enabled) {
-        resultDialog.primary.setEnabled(enabled);
-        resultDialog.secondary.setEnabled(enabled);
-        resultDialog.findViewById(R.id.dialog_restart).setEnabled(enabled);
+    private void uploadScore(GameDialog dialog) {
+        if (playerName.isEmpty()) {
+            Toast.makeText(this, R.string.player_name_required, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (finalScore == null) return;
+        dialog.setResultActionsEnabled(false);
+        CloudRankClient.saveBest(difficulty, playerName, finalScore, newBest -> onScoreSaved(true, newBest), () -> {
+            if (isFinishing() || isDestroyed()) return;
+            dialog.setResultActionsEnabled(true);
+            if (visible) Toast.makeText(this, R.string.rank_cloud_save_failed, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void onScoreSaved(boolean cloud, boolean newBest) {
+        if (isFinishing() || isDestroyed()) return;
+        savedPlayerName = playerName;
+        savedToCloud = cloud;
+        if (visible) {
+            if (!newBest) Toast.makeText(this, R.string.rank_best_unchanged, Toast.LENGTH_SHORT).show();
+            openRanking();
+        }
     }
 
     private void openRanking() {
         startActivity(new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(MainActivity.EXTRA_SHOW_RANK, true)
+                .putExtra(MainActivity.EXTRA_RANK_CLOUD, savedToCloud)
                 .putExtra(Difficulty.EXTRA, difficulty.key)
                 .putExtra(MainActivity.EXTRA_RANK_PLAYER_NAME, savedPlayerName));
         finish();

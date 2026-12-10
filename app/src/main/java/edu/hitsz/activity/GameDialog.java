@@ -17,6 +17,7 @@ import edu.hitsz.R;
 final class GameDialog extends Dialog {
     final Button secondary;
     final Button primary;
+    private final Button cloudUpload;
     private final TextView message;
     private final EditText playerName;
     private final boolean messageOnly;
@@ -73,6 +74,7 @@ final class GameDialog extends Dialog {
         findViewById(R.id.dialog_result_actions).setVisibility(resultActions ? View.VISIBLE : View.GONE);
         secondary = findViewById(resultActions ? R.id.dialog_result_menu : R.id.dialog_secondary);
         primary = findViewById(resultActions ? R.id.dialog_result_save : R.id.dialog_primary);
+        cloudUpload = findViewById(resultActions ? R.id.dialog_result_upload : R.id.dialog_match_upload);
         if (!messageOnly) {
             secondary.setText(secondaryLabel);
             secondary.setOnClickListener(view -> dismiss());
@@ -84,6 +86,18 @@ final class GameDialog extends Dialog {
     void setHeadingColor(int colorResource) {
         TextView heading = findViewById(R.id.dialog_title);
         heading.setTextColor(getContext().getColor(colorResource));
+    }
+
+    void showCloudUpload(View.OnClickListener upload) {
+        cloudUpload.setVisibility(View.VISIBLE);
+        cloudUpload.setOnClickListener(upload);
+    }
+
+    void setResultActionsEnabled(boolean enabled) {
+        primary.setEnabled(enabled);
+        secondary.setEnabled(enabled);
+        cloudUpload.setEnabled(enabled);
+        findViewById(R.id.dialog_restart).setEnabled(enabled);
     }
 
     void setMessage(CharSequence text) {

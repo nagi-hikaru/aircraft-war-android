@@ -143,10 +143,11 @@ final class MenuArtwork {
             place(artFrame, R.id.button_medium, x, y, scaleX, scaleY, new Rect(91, 719, 855, 883));
             place(artFrame, R.id.button_hell, x, y, scaleX, scaleY, new Rect(90, 900, 856, 1064));
             place(artFrame, R.id.rank_panel_art, x, y, scaleX, scaleY, RANK_PANEL_REGION);
-            place(artFrame, R.id.rank_difficulty_tabs, x, y, scaleX, scaleY, new Rect(37, 350, 905, 447));
-            place(artFrame, R.id.rank_header, x, y, scaleX, scaleY, new Rect(37, 460, 905, 516));
-            place(artFrame, R.id.lv_rank, x, y, scaleX, scaleY, new Rect(39, 530, 903, 1195));
-            place(artFrame, R.id.rank_empty, x, y, scaleX, scaleY, new Rect(39, 530, 903, 1195));
+            place(artFrame, R.id.rank_source_tabs, x, y, scaleX, scaleY, new Rect(37, 350, 905, 434));
+            place(artFrame, R.id.rank_difficulty_tabs, x, y, scaleX, scaleY, new Rect(37, 445, 905, 532));
+            place(artFrame, R.id.rank_header, x, y, scaleX, scaleY, new Rect(37, 545, 905, 601));
+            place(artFrame, R.id.lv_rank, x, y, scaleX, scaleY, new Rect(39, 614, 903, 1195));
+            place(artFrame, R.id.rank_status, x, y, scaleX, scaleY, new Rect(39, 614, 903, 1195));
             place(artFrame, R.id.rank_personal, x, y, scaleX, scaleY, new Rect(38, 1209, 904, 1340));
             place(artFrame, R.id.button_menu_back, x, y, scaleX, scaleY, BACK_REGION);
         });

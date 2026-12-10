@@ -5,11 +5,11 @@ import edu.hitsz.game.Difficulty;
 public final class Rank {
     public final String id;
     public final String name;
-    public final int score;
+    public final long score;
     public final long createdAt;
     public final Difficulty difficulty;
 
-    public Rank(String id, String name, int score, long createdAt, Difficulty difficulty) {
+    public Rank(String id, String name, long score, long createdAt, Difficulty difficulty) {
         this.id = id;
         this.name = name;
         this.score = score;

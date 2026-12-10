@@ -13,6 +13,26 @@
         android:scaleType="fitXY" />
 
     <RadioGroup
+        android:id="@+id/rank_source_tabs"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/rank_header_panel"
+        android:checkedButton="@+id/rank_tab_local"
+        android:orientation="horizontal"
+        android:padding="3dp">
+
+        <RadioButton
+            android:id="@id/rank_tab_local"
+            style="@style/Widget.AircraftWar2026.RankDifficultyTab"
+            android:text="@string/rank_source_local" />
+
+        <RadioButton
+            android:id="@+id/rank_tab_cloud"
+            style="@style/Widget.AircraftWar2026.RankDifficultyTab"
+            android:text="@string/rank_source_cloud" />
+    </RadioGroup>
+
+    <RadioGroup
         android:id="@+id/rank_difficulty_tabs"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -85,15 +105,34 @@
         android:listSelector="@android:color/transparent"
         android:scrollbarStyle="insideOverlay" />
 
-    <TextView
-        android:id="@+id/rank_empty"
+    <LinearLayout
+        android:id="@+id/rank_status"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:gravity="center"
-        android:text="@string/rank_empty"
-        android:textColor="#DFEFFF"
-        android:textSize="17sp"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/rank_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="#DFEFFF"
+            android:textSize="17sp" />
+
+        <Button
+            android:id="@+id/rank_retry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/game_dialog_action"
+            android:minHeight="44dp"
+            android:paddingHorizontal="20dp"
+            android:text="@string/rank_retry"
+            android:textColor="@color/game_dialog_action_text"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/rank_personal"

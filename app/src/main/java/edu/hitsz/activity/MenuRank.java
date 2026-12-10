@@ -14,11 +14,13 @@ import java.util.Objects;
 
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
+import edu.hitsz.network.rank.CloudRankClient;
 import edu.hitsz.rank.Rank;
 import edu.hitsz.rank.RankAdapter;
 import edu.hitsz.rank.dao.RankDao;
 import edu.hitsz.rank.dao.RankStore;
 import edu.hitsz.utils.PlayerSettings;
+import okhttp3.Call;
 
 final class MenuRank {
     private final Activity activity;
@@ -26,6 +28,9 @@ final class MenuRank {
     private final RankDao dao;
     private final ListView list;
     private final RadioGroup tabs;
+    private final RadioGroup sourceTabs;
+    private final View statusView;
+    private final View retryButton;
     private final TextView emptyView;
     private final TextView personalPosition;
     private final TextView personalName;
@@ -36,13 +41,19 @@ final class MenuRank {
     private String playerName;
     private Difficulty selectedDifficulty;
     private Difficulty displayedDifficulty;
+    private boolean cloud;
+    private boolean displayedCloud;
+    private Call pendingList;
     private int rankRequest;
 
     MenuRank(Activity activity, View root) {
         this.activity = activity;
         MenuArtwork.bindRankPanel(root.findViewById(R.id.rank_panel_art));
         list = root.findViewById(R.id.lv_rank);
+        statusView = root.findViewById(R.id.rank_status);
         emptyView = root.findViewById(R.id.rank_empty);
+        retryButton = root.findViewById(R.id.rank_retry);
+        retryButton.setOnClickListener(view -> refresh());
         personalPosition = root.findViewById(R.id.rank_personal_position);
         personalName = root.findViewById(R.id.rank_personal_name);
         personalScore = root.findViewById(R.id.rank_personal_score);
@@ -50,12 +61,20 @@ final class MenuRank {
         adapter = new RankAdapter(activity);
         list.setAdapter(adapter);
         list.setOnItemLongClickListener((parent, row, position, id) -> {
-            if (displayedDifficulty == selectedDifficulty) {
+            if (displayedDifficulty == selectedDifficulty && displayedCloud == cloud) {
                 confirmDelete(adapter.getItem(position));
             }
             return true;
         });
 
+        sourceTabs = root.findViewById(R.id.rank_source_tabs);
+        sourceTabs.setOnCheckedChangeListener((group, checkedId) -> {
+            boolean selectedCloud = checkedId == R.id.rank_tab_cloud;
+            if (cloud == selectedCloud) return;
+            cloud = selectedCloud;
+            clearRows();
+            refresh();
+        });
         tabs = root.findViewById(R.id.rank_difficulty_tabs);
         tabs.setOnCheckedChangeListener((group, checkedId) -> {
             Difficulty difficulty;
@@ -74,17 +93,17 @@ final class MenuRank {
         });
     }
 
-    void open(Difficulty difficulty, String name) {
+    void open(Difficulty difficulty, String name, boolean cloud) {
         active = true;
         String incomingName = name == null ? PlayerSettings.getName(activity) : name;
-        if (!Objects.equals(incomingName, playerName) || displayedDifficulty != difficulty) {
-            adapter.replaceRows(Collections.emptyList());
-            emptyView.setVisibility(View.GONE);
-            showPersonalRank(null, 0);
-            displayedDifficulty = null;
+        if (!Objects.equals(incomingName, playerName) || displayedDifficulty != difficulty
+                || displayedCloud != cloud) {
+            clearRows();
         }
         playerName = incomingName;
+        this.cloud = cloud;
         selectedDifficulty = difficulty;
+        sourceTabs.check(cloud ? R.id.rank_tab_cloud : R.id.rank_tab_local);
         checkDifficultyTab(difficulty);
         refresh();
     }
@@ -92,6 +111,7 @@ final class MenuRank {
     void hide() {
         active = false;
         rankRequest++;
+        cancelList();
         if (deleteDialog != null) {
             deleteDialog.dismiss();
             deleteDialog = null;
@@ -104,6 +124,10 @@ final class MenuRank {
 
     String getPlayerName() {
         return playerName;
+    }
+
+    boolean isCloud() {
+        return cloud;
     }
 
     private void checkDifficultyTab(Difficulty difficulty) {
@@ -120,6 +144,7 @@ final class MenuRank {
     }
 
     private void confirmDelete(Rank record) {
+        boolean fromCloud = displayedCloud;
         GameDialog dialog = new GameDialog(activity, R.string.rank_delete_title,
                 R.string.dialog_cancel, R.string.rank_delete);
         deleteDialog = dialog;
@@ -129,24 +154,32 @@ final class MenuRank {
         });
         dialog.primary.setOnClickListener(view -> {
             dialog.dismiss();
-            deleteRank(record.id);
+            deleteRank(record, fromCloud);
         });
         dialog.show();
     }
 
-    private void deleteRank(String id) {
+    private void deleteRank(Rank record, boolean fromCloud) {
+        Runnable refreshCurrent = () -> {
+            if (isActive() && cloud == fromCloud && selectedDifficulty == record.difficulty) refresh();
+        };
+        Runnable showError = () -> {
+            if (isActive() && cloud == fromCloud && selectedDifficulty == record.difficulty) {
+                Toast.makeText(activity, R.string.rank_delete_failed, Toast.LENGTH_SHORT).show();
+            }
+        };
+        if (fromCloud) {
+            CloudRankClient.delete(record.difficulty, record.name, refreshCurrent, showError);
+            return;
+        }
         RankStore.execute(() -> {
             try {
-                dao.delete(id);
+                dao.delete(record.id);
             } catch (RuntimeException error) {
-                activity.runOnUiThread(() -> {
-                    if (isActive()) {
-                        Toast.makeText(activity, R.string.rank_delete_failed, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                activity.runOnUiThread(showError);
                 return;
             }
-            activity.runOnUiThread(this::refresh);
+            activity.runOnUiThread(refreshCurrent);
         });
     }
 
@@ -154,32 +187,58 @@ final class MenuRank {
         if (!isActive()) return;
         Difficulty requestedDifficulty = selectedDifficulty;
         int request = ++rankRequest;
+        cancelList();
+        if (retryButton.getVisibility() == View.VISIBLE) statusView.setVisibility(View.GONE);
+        if (cloud) {
+            pendingList = CloudRankClient.list(requestedDifficulty,
+                    records -> displayRows(request, requestedDifficulty, records),
+                    () -> showReadError(request));
+            return;
+        }
         RankStore.execute(() -> {
             try {
                 List<Rank> records = dao.list(requestedDifficulty);
-                activity.runOnUiThread(() -> {
-                    if (!isActive() || request != rankRequest) return;
-                    emptyView.setText(R.string.rank_empty);
-                    emptyView.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
-                    adapter.replaceRows(records);
-                    refreshPersonalRank(records);
-                    if (displayedDifficulty != requestedDifficulty) list.setSelection(0);
-                    displayedDifficulty = requestedDifficulty;
-                });
+                activity.runOnUiThread(() -> displayRows(request, requestedDifficulty, records));
             } catch (RuntimeException error) {
-                activity.runOnUiThread(() -> {
-                    if (!isActive() || request != rankRequest) return;
-                    if (displayedDifficulty == null) {
-                        emptyView.setText(R.string.rank_read_failed);
-                        emptyView.setVisibility(View.VISIBLE);
-                    } else {
-                        selectedDifficulty = displayedDifficulty;
-                        checkDifficultyTab(displayedDifficulty);
-                        Toast.makeText(activity, R.string.rank_read_failed, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                activity.runOnUiThread(() -> showReadError(request));
             }
         });
+    }
+
+    private void displayRows(int request, Difficulty difficulty, List<Rank> records) {
+        if (!isActive() || request != rankRequest) return;
+        pendingList = null;
+        emptyView.setText(R.string.rank_empty);
+        retryButton.setVisibility(View.GONE);
+        statusView.setVisibility(records.isEmpty() ? View.VISIBLE : View.GONE);
+        adapter.replaceRows(records);
+        refreshPersonalRank(records);
+        if (displayedDifficulty != difficulty || displayedCloud != cloud) list.setSelection(0);
+        displayedDifficulty = difficulty;
+        displayedCloud = cloud;
+    }
+
+    private void showReadError(int request) {
+        if (!isActive() || request != rankRequest) return;
+        pendingList = null;
+        clearRows();
+        emptyView.setText(cloud ? R.string.rank_cloud_read_failed : R.string.rank_read_failed);
+        retryButton.setVisibility(View.VISIBLE);
+        statusView.setVisibility(View.VISIBLE);
+    }
+
+    private void clearRows() {
+        adapter.replaceRows(Collections.emptyList());
+        statusView.setVisibility(View.GONE);
+        retryButton.setVisibility(View.GONE);
+        showPersonalRank(null, 0);
+        displayedDifficulty = null;
+    }
+
+    private void cancelList() {
+        if (pendingList == null) return;
+        pendingList.cancel();
+        pendingList = null;
     }
 
     private boolean isActive() {

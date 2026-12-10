@@ -9,9 +9,7 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-
-import okhttp3.OkHttpClient;
+import edu.hitsz.network.NetworkClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
@@ -29,9 +27,6 @@ public final class MatchClient implements AutoCloseable {
         void onMatchDisconnected(boolean opponentLeft);
     }
 
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
-            .pingInterval(20, TimeUnit.SECONDS)
-            .build();
     private static final Map<String, MatchClient> PENDING_HANDOFFS = new HashMap<>();
     private static final long HANDOFF_TIMEOUT_MS = 10_000L;
 
@@ -88,7 +83,7 @@ public final class MatchClient implements AutoCloseable {
 
     public void join(String url, String name, String difficulty) {
         if (socket != null || closed) return;
-        socket = HTTP.newWebSocket(new Request.Builder().url(url).build(), new WebSocketListener() {
+        socket = NetworkClient.HTTP.newWebSocket(new Request.Builder().url(url).build(), new WebSocketListener() {
             @Override
             public void onOpen(WebSocket webSocket, Response response) {
                 mainHandler.post(() -> {

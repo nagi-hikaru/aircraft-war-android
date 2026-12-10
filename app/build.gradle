@@ -4,6 +4,8 @@ plugins {
 
 def debugMatchServerUrl = providers.gradleProperty('matchServerUrl').orElse('ws://10.0.2.2:8888/ws')
 def releaseMatchServerUrl = providers.gradleProperty('matchReleaseServerUrl').orElse('')
+def debugRankServerUrl = providers.gradleProperty('rankServerUrl').orElse('http://10.0.2.2:8080')
+def releaseRankServerUrl = providers.gradleProperty('rankReleaseServerUrl').orElse('')
 
 android {
     namespace 'edu.hitsz'
@@ -30,9 +32,11 @@ android {
     buildTypes {
         debug {
             buildConfigField 'String', 'MATCH_SERVER_URL', groovy.json.JsonOutput.toJson(debugMatchServerUrl.get())
+            buildConfigField 'String', 'RANK_SERVER_URL', groovy.json.JsonOutput.toJson(debugRankServerUrl.get())
         }
         release {
             buildConfigField 'String', 'MATCH_SERVER_URL', groovy.json.JsonOutput.toJson(releaseMatchServerUrl.get())
+            buildConfigField 'String', 'RANK_SERVER_URL', groovy.json.JsonOutput.toJson(releaseRankServerUrl.get())
             optimization {
                 enable false
             }

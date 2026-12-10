@@ -117,6 +117,10 @@
                 android:textSize="14sp" />
 
             <Button
+                android:id="@+id/dialog_result_upload"
+                style="@style/Widget.AircraftWar2026.CloudUpload" />
+
+            <Button
                 android:id="@+id/dialog_result_menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -128,5 +132,9 @@
                 android:textColor="@color/game_dialog_action_text"
                 android:textSize="14sp" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/dialog_match_upload"
+            style="@style/Widget.AircraftWar2026.CloudUpload" />
     </LinearLayout>
 </ScrollView>

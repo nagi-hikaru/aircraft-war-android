@@ -30,7 +30,7 @@ final class SqliteRankDao implements RankDao {
                 null, null, ORDER)) {
             while (cursor.moveToNext()) {
                 ranks.add(new Rank(cursor.getString(0), cursor.getString(1),
-                        cursor.getInt(2), cursor.getLong(3), difficulty));
+                        cursor.getLong(2), cursor.getLong(3), difficulty));
             }
         }
         return ranks;

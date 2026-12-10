@@ -24,6 +24,7 @@ import edu.hitsz.utils.PlayerSettings;
 public class MainActivity extends ComponentActivity {
     static final String EXTRA_SHOW_RANK = "show_rank";
     static final String EXTRA_RANK_PLAYER_NAME = "rank_player_name";
+    static final String EXTRA_RANK_CLOUD = "rank_cloud";
     private static final int HOME = 0;
     private static final int DIFFICULTY = 1;
     private static final int RANK = 2;
@@ -92,7 +93,7 @@ public class MainActivity extends ComponentActivity {
 
         findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
         startButton.setOnClickListener(view -> openGameModes());
-        findViewById(R.id.button_rank).setOnClickListener(view -> openRank(Difficulty.EASY, null));
+        findViewById(R.id.button_rank).setOnClickListener(view -> openRank(Difficulty.EASY, null, false));
         singlePlayerButton.setOnClickListener(view -> openDifficulty(false));
         multiplayerButton.setOnClickListener(view -> openDifficulty(true));
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
@@ -109,7 +110,8 @@ public class MainActivity extends ComponentActivity {
                     savedPage == SAVED_MODE_PAGE || savedPage == SAVED_DIFFICULTY_PAGE), false);
             if (savedPage == SAVED_RANK_PAGE) {
                 openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
-                        savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME));
+                        savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME),
+                        savedInstanceState.getBoolean(EXTRA_RANK_CLOUD));
             } else {
                 showPage(savedPage == SAVED_DIFFICULTY_PAGE ? DIFFICULTY : HOME);
             }
@@ -126,6 +128,7 @@ public class MainActivity extends ComponentActivity {
             outState.putInt(MENU_PAGE, SAVED_RANK_PAGE);
             outState.putString(Difficulty.EXTRA, ranking.getDifficulty().key);
             outState.putString(EXTRA_RANK_PLAYER_NAME, ranking.getPlayerName());
+            outState.putBoolean(EXTRA_RANK_CLOUD, ranking.isCloud());
         } else if (page == DIFFICULTY) {
             outState.putInt(MENU_PAGE, SAVED_DIFFICULTY_PAGE);
         }
@@ -185,16 +188,16 @@ public class MainActivity extends ComponentActivity {
         setModeExpanded(false, false);
         if (intent.getBooleanExtra(EXTRA_SHOW_RANK, false)) {
             openRank(Difficulty.fromKey(intent.getStringExtra(Difficulty.EXTRA)),
-                    intent.getStringExtra(EXTRA_RANK_PLAYER_NAME));
+                    intent.getStringExtra(EXTRA_RANK_PLAYER_NAME), intent.getBooleanExtra(EXTRA_RANK_CLOUD, false));
         } else {
             showPage(HOME);
         }
     }
 
-    private void openRank(Difficulty difficulty, String name) {
+    private void openRank(Difficulty difficulty, String name, boolean cloud) {
         if (ranking == null) ranking = new MenuRank(this, findViewById(R.id.menu_rank));
         showPage(RANK);
-        ranking.open(difficulty, name);
+        ranking.open(difficulty, name, cloud);
     }
 
     private void openGameModes() {
