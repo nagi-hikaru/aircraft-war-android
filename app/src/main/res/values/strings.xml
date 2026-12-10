@@ -2,8 +2,6 @@
     <string name="app_name">AircraftWar2026</string>
     <string name="home_title">飞机大战</string>
     <string name="home_start">开始游戏</string>
-    <string name="home_mode_local">单人</string>
-    <string name="home_mode_online">联机</string>
     <string name="home_settings">设置</string>
     <string name="player_name">用户名</string>
     <string name="player_name_required">用户名不能为空</string>

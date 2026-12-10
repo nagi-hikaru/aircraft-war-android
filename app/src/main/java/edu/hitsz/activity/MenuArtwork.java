@@ -138,8 +138,6 @@ final class MenuArtwork {
             place(artFrame, R.id.button_rank, x, y, scaleX, scaleY, RANK_REGION);
             place(artFrame, R.id.button_mode_local, x, y, scaleX, scaleY, SINGLE_PLAYER_REGION);
             place(artFrame, R.id.button_mode_online, x, y, scaleX, scaleY, MULTIPLAYER_REGION);
-            singlePlayer.setPadding(Math.round(80 * scaleX), 0, 0, 0);
-            multiplayer.setPadding(0, 0, Math.round(152 * scaleX), 0);
             place(artFrame, R.id.button_easy, x, y, scaleX, scaleY, new Rect(91, 538, 855, 702));
             place(artFrame, R.id.button_medium, x, y, scaleX, scaleY, new Rect(91, 719, 855, 883));
             place(artFrame, R.id.button_hell, x, y, scaleX, scaleY, new Rect(90, 900, 856, 1064));
@@ -346,6 +344,11 @@ final class MenuArtwork {
         outline.close();
 
         drawModePlanes(canvas, paint, hero, online);
+        Bitmap label = BitmapFactory.decodeResource(button.getResources(),
+                online ? R.drawable.menu_multiplayer_label : R.drawable.menu_single_player_label);
+        float labelCenterX = online ? 131f : 236f;
+        canvas.drawBitmap(label, labelCenterX - label.getWidth() / 2f,
+                (height - label.getHeight()) / 2f, paint);
         drawModeCrack(canvas, paint, crack, online);
         button.setTouchOutline(outline, width, height);
         setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, GOLD_GLOW);
