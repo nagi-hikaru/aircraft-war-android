@@ -35,12 +35,15 @@ public class MainActivity extends ComponentActivity {
     private static final String MENU_PAGE = "menu_page";
     private static final String ONLINE_MODE = "online_mode";
     private static final String MODE_EXPANDED = "mode_expanded";
+    private static final String RANK_EXPANDED = "rank_expanded";
+
+    private enum HomeSplit { NONE, GAME, RANK }
 
     private final OnBackPressedCallback menuBack = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
             if (pages.getDisplayedChild() != RANK) {
-                setModeExpanded(false, false);
+                setHomeSplit(HomeSplit.NONE, false);
             }
             showPage(HOME);
         }
@@ -62,7 +65,10 @@ public class MainActivity extends ComponentActivity {
     private View startButton;
     private View singlePlayerButton;
     private View multiplayerButton;
-    private boolean modeExpanded;
+    private View rankButton;
+    private View localRankButton;
+    private View cloudRankButton;
+    private HomeSplit homeSplit = HomeSplit.NONE;
     private boolean online;
     private GameDialog menuDialog;
     private MenuMatch matching;
@@ -88,13 +94,18 @@ public class MainActivity extends ComponentActivity {
         startButton = findViewById(R.id.button_start);
         singlePlayerButton = findViewById(R.id.button_mode_local);
         multiplayerButton = findViewById(R.id.button_mode_online);
+        rankButton = findViewById(R.id.button_rank);
+        localRankButton = findViewById(R.id.button_rank_local);
+        cloudRankButton = findViewById(R.id.button_rank_cloud);
         artwork = new MenuArtwork(findViewById(R.id.menu_art_frame));
         matching = new MenuMatch(this, onlineGame::launch);
         getOnBackPressedDispatcher().addCallback(this, menuBack);
 
         findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
         startButton.setOnClickListener(view -> openGameModes());
-        findViewById(R.id.button_rank).setOnClickListener(view -> openRank(Difficulty.EASY, null, false));
+        rankButton.setOnClickListener(view -> setHomeSplit(HomeSplit.RANK, true));
+        localRankButton.setOnClickListener(view -> openRank(Difficulty.EASY, null, false));
+        cloudRankButton.setOnClickListener(view -> openRank(Difficulty.EASY, null, true));
         singlePlayerButton.setOnClickListener(view -> openDifficulty(false));
         multiplayerButton.setOnClickListener(view -> openDifficulty(true));
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
@@ -107,8 +118,11 @@ public class MainActivity extends ComponentActivity {
         } else {
             online = savedInstanceState.getBoolean(ONLINE_MODE);
             int savedPage = savedInstanceState.getInt(MENU_PAGE, HOME);
-            setModeExpanded(savedInstanceState.getBoolean(MODE_EXPANDED,
-                    savedPage == SAVED_MODE_PAGE || savedPage == SAVED_DIFFICULTY_PAGE), false);
+            boolean savedGameSplit = savedInstanceState.getBoolean(MODE_EXPANDED,
+                    savedPage == SAVED_MODE_PAGE || savedPage == SAVED_DIFFICULTY_PAGE);
+            HomeSplit savedSplit = savedInstanceState.getBoolean(RANK_EXPANDED)
+                    ? HomeSplit.RANK : savedGameSplit ? HomeSplit.GAME : HomeSplit.NONE;
+            setHomeSplit(savedSplit, false);
             if (savedPage == SAVED_RANK_PAGE) {
                 openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
                         savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME),
@@ -124,7 +138,8 @@ public class MainActivity extends ComponentActivity {
         super.onSaveInstanceState(outState);
         int page = pages.getDisplayedChild();
         outState.putBoolean(ONLINE_MODE, online);
-        outState.putBoolean(MODE_EXPANDED, modeExpanded);
+        outState.putBoolean(MODE_EXPANDED, homeSplit == HomeSplit.GAME);
+        outState.putBoolean(RANK_EXPANDED, homeSplit == HomeSplit.RANK);
         if (page == RANK) {
             outState.putInt(MENU_PAGE, SAVED_RANK_PAGE);
             outState.putString(Difficulty.EXTRA, ranking.getDifficulty().key);
@@ -181,13 +196,13 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void updateBackButton() {
-        boolean canGoBack = pages.getDisplayedChild() != HOME || modeExpanded;
+        boolean canGoBack = pages.getDisplayedChild() != HOME || homeSplit != HomeSplit.NONE;
         backButton.setVisibility(canGoBack ? View.VISIBLE : View.GONE);
         menuBack.setEnabled(canGoBack);
     }
 
     private void showRequestedPage(Intent intent) {
-        setModeExpanded(false, false);
+        setHomeSplit(HomeSplit.NONE, false);
         if (intent.getBooleanExtra(EXTRA_SHOW_RANK, false)) {
             openRank(Difficulty.fromKey(intent.getStringExtra(Difficulty.EXTRA)),
                     intent.getStringExtra(EXTRA_RANK_PLAYER_NAME), intent.getBooleanExtra(EXTRA_RANK_CLOUD, false));
@@ -204,7 +219,7 @@ public class MainActivity extends ComponentActivity {
 
     private void openGameModes() {
         if (!PlayerSettings.getName(this).isEmpty()) {
-            setModeExpanded(true, true);
+            setHomeSplit(HomeSplit.GAME, true);
             return;
         }
 
@@ -218,28 +233,33 @@ public class MainActivity extends ComponentActivity {
         showMenuDialog(dialog);
     }
 
-    private void setModeExpanded(boolean expanded, boolean animate) {
-        modeExpanded = expanded;
-        startButton.animate().cancel();
-        startButton.setEnabled(!expanded);
-        startButton.setAlpha(1f);
-        if (expanded && animate) {
-            startButton.animate().alpha(0f).setDuration(120)
-                    .withEndAction(() -> startButton.setVisibility(View.INVISIBLE)).start();
-        } else {
-            startButton.setVisibility(expanded ? View.INVISIBLE : View.VISIBLE);
-        }
-        showModeButton(singlePlayerButton, 1, animate);
-        showModeButton(multiplayerButton, -1, animate);
+    private void setHomeSplit(HomeSplit split, boolean animate) {
+        homeSplit = split;
+        showSplit(startButton, singlePlayerButton, multiplayerButton, split == HomeSplit.GAME, animate);
+        showSplit(rankButton, localRankButton, cloudRankButton, split == HomeSplit.RANK, animate);
         updateBackButton();
     }
 
-    private void showModeButton(View button, int direction, boolean animate) {
+    private void showSplit(View parent, View left, View right, boolean expanded, boolean animate) {
+        parent.animate().cancel();
+        parent.setEnabled(!expanded);
+        parent.setAlpha(1f);
+        if (expanded && animate) {
+            parent.animate().alpha(0f).setDuration(120)
+                    .withEndAction(() -> parent.setVisibility(View.INVISIBLE)).start();
+        } else {
+            parent.setVisibility(expanded ? View.INVISIBLE : View.VISIBLE);
+        }
+        showSplitHalf(left, expanded, 1, animate);
+        showSplitHalf(right, expanded, -1, animate);
+    }
+
+    private void showSplitHalf(View button, boolean expanded, int direction, boolean animate) {
         button.animate().cancel();
-        button.setVisibility(modeExpanded ? View.VISIBLE : View.INVISIBLE);
+        button.setVisibility(expanded ? View.VISIBLE : View.INVISIBLE);
         button.setTranslationX(0);
         button.setAlpha(1f);
-        if (modeExpanded && animate) {
+        if (expanded && animate) {
             button.setTranslationX(direction * button.getWidth() * .10f);
             button.setAlpha(0f);
             button.animate().translationX(0).alpha(1f).setDuration(250).start();

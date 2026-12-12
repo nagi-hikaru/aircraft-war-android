@@ -50,16 +50,18 @@ final class MenuArtwork {
     private static final Rect SETTINGS_REGION = new Rect(21, 20, 112, 100);
     private static final Rect AUDIO_REGION = new Rect(831, 20, 919, 100);
     private static final Rect START_REGION = new Rect(106, 658, 835, 843);
-    private static final Rect SINGLE_PLAYER_REGION = new Rect(START_REGION.left, START_REGION.top,
+    private static final Rect LEFT_SPLIT_REGION = new Rect(START_REGION.left, START_REGION.top,
             497, START_REGION.bottom);
-    private static final Rect MULTIPLAYER_REGION = new Rect(421, START_REGION.top,
+    private static final Rect RIGHT_SPLIT_REGION = new Rect(421, START_REGION.top,
             START_REGION.right, START_REGION.bottom);
-    private static final int[] MODE_CRACK = {
+    private static final int[] SPLIT_CRACK = {
             489, 3, 480, 33, 467, 44, 475, 59, 463, 78, 449, 86, 455, 105,
             442, 119, 446, 136, 431, 150, 437, 161, 428, 181
     };
     private static final Rect PLANE_ICON_REGION = new Rect(13, 20, 137, 127);
     private static final Rect RANK_REGION = new Rect(143, 853, 800, 1021);
+    private static final Rect LOCAL_RANK_REGION = mapSplitRegion(RANK_REGION, LEFT_SPLIT_REGION);
+    private static final Rect CLOUD_RANK_REGION = mapSplitRegion(RANK_REGION, RIGHT_SPLIT_REGION);
     private static final Rect BACK_REGION = new Rect(20, 1555, 203, 1645);
     private static final Rect RANK_PANEL_REGION = new Rect(20, 226, 921, 1373);
 
@@ -102,8 +104,10 @@ final class MenuArtwork {
         ModeButton singlePlayer = artFrame.findViewById(R.id.button_mode_local);
         ModeButton multiplayer = artFrame.findViewById(R.id.button_mode_online);
         Bitmap hero = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.hero_aircraft);
-        setModeArtwork(singlePlayer, home, hero, false);
-        setModeArtwork(multiplayer, home, hero, true);
+        setSplitArtwork(singlePlayer, home, hero, false, false);
+        setSplitArtwork(multiplayer, home, hero, false, true);
+        setSplitArtwork(artFrame.findViewById(R.id.button_rank_local), home, hero, true, false);
+        setSplitArtwork(artFrame.findViewById(R.id.button_rank_cloud), home, hero, true, true);
         setArtwork(artFrame.findViewById(R.id.button_easy), difficulty,
                 new Rect(91, 510, 855, 701), 0xFF67FFB1, DIFFICULTY_OUTLINE);
         setArtwork(artFrame.findViewById(R.id.button_medium), difficulty,
@@ -136,17 +140,18 @@ final class MenuArtwork {
             place(artFrame, R.id.button_home_audio, x, y, scaleX, scaleY, AUDIO_REGION);
             place(artFrame, R.id.button_start, x, y, scaleX, scaleY, START_REGION);
             place(artFrame, R.id.button_rank, x, y, scaleX, scaleY, RANK_REGION);
-            place(artFrame, R.id.button_mode_local, x, y, scaleX, scaleY, SINGLE_PLAYER_REGION);
-            place(artFrame, R.id.button_mode_online, x, y, scaleX, scaleY, MULTIPLAYER_REGION);
+            place(artFrame, R.id.button_rank_local, x, y, scaleX, scaleY, LOCAL_RANK_REGION);
+            place(artFrame, R.id.button_rank_cloud, x, y, scaleX, scaleY, CLOUD_RANK_REGION);
+            place(artFrame, R.id.button_mode_local, x, y, scaleX, scaleY, LEFT_SPLIT_REGION);
+            place(artFrame, R.id.button_mode_online, x, y, scaleX, scaleY, RIGHT_SPLIT_REGION);
             place(artFrame, R.id.button_easy, x, y, scaleX, scaleY, new Rect(91, 538, 855, 702));
             place(artFrame, R.id.button_medium, x, y, scaleX, scaleY, new Rect(91, 719, 855, 883));
             place(artFrame, R.id.button_hell, x, y, scaleX, scaleY, new Rect(90, 900, 856, 1064));
             place(artFrame, R.id.rank_panel_art, x, y, scaleX, scaleY, RANK_PANEL_REGION);
-            place(artFrame, R.id.rank_source_tabs, x, y, scaleX, scaleY, new Rect(37, 350, 905, 434));
-            place(artFrame, R.id.rank_difficulty_tabs, x, y, scaleX, scaleY, new Rect(37, 445, 905, 532));
-            place(artFrame, R.id.rank_header, x, y, scaleX, scaleY, new Rect(37, 545, 905, 601));
-            place(artFrame, R.id.lv_rank, x, y, scaleX, scaleY, new Rect(39, 614, 903, 1195));
-            place(artFrame, R.id.rank_status, x, y, scaleX, scaleY, new Rect(39, 614, 903, 1195));
+            place(artFrame, R.id.rank_difficulty_tabs, x, y, scaleX, scaleY, new Rect(37, 350, 905, 437));
+            place(artFrame, R.id.rank_header, x, y, scaleX, scaleY, new Rect(37, 450, 905, 506));
+            place(artFrame, R.id.lv_rank, x, y, scaleX, scaleY, new Rect(39, 519, 903, 1195));
+            place(artFrame, R.id.rank_status, x, y, scaleX, scaleY, new Rect(39, 519, 903, 1195));
             place(artFrame, R.id.rank_personal, x, y, scaleX, scaleY, new Rect(38, 1209, 904, 1340));
             place(artFrame, R.id.button_menu_back, x, y, scaleX, scaleY, BACK_REGION);
         });
@@ -295,28 +300,35 @@ final class MenuArtwork {
         setButtonArtwork(button, clipArtwork(source, region, outline), outline, glowColor);
     }
 
-    private void setModeArtwork(ModeButton button, Bitmap home, Bitmap hero, boolean online) {
-        Rect source = START_REGION;
-        Rect position = online ? MULTIPLAYER_REGION : SINGLE_PLAYER_REGION;
+    private static Rect mapSplitRegion(Rect button, Rect half) {
+        float scale = button.width() / (float) START_REGION.width();
+        return new Rect(button.left + Math.round((half.left - START_REGION.left) * scale), button.top,
+                button.left + Math.round((half.right - START_REGION.left) * scale), button.bottom);
+    }
+
+    private void setSplitArtwork(ModeButton button, Bitmap home, Bitmap hero, boolean rank, boolean right) {
+        Rect source = rank ? RANK_REGION : START_REGION;
+        Rect position = right ? RIGHT_SPLIT_REGION : LEFT_SPLIT_REGION;
         int width = position.width();
         int height = position.height();
-        int capWidth = 128;
-        Rect cap = new Rect(online ? source.right - capWidth : source.left, source.top,
-                online ? source.right : source.left + capWidth, source.bottom);
-        int stripLeft = source.left + 230;
-        Rect strip = new Rect(stripLeft, source.top, stripLeft + 22, source.bottom);
+        int capWidth = rank ? 84 : 128;
+        int sourceCapWidth = Math.round(capWidth * source.width() / (float) START_REGION.width());
+        Rect cap = new Rect(right ? source.right - sourceCapWidth : source.left, source.top,
+                right ? source.right : source.left + sourceCapWidth, source.bottom);
+        int stripLeft = rank ? 398 : source.left + 230;
+        Rect strip = new Rect(stripLeft, source.top, stripLeft + (rank ? 18 : 22), source.bottom);
         Rect bounds = new Rect(0, 0, width, height);
         Bitmap texture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(texture);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         canvas.drawBitmap(home, strip, bounds, paint);
-        Rect capBounds = new Rect(online ? width - capWidth : 0, 0,
-                online ? width : capWidth, height);
+        Rect capBounds = new Rect(right ? width - capWidth : 0, 0,
+                right ? width : capWidth, height);
         int capLayer = canvas.saveLayer(capBounds.left, 0, capBounds.right, height, null);
         canvas.drawBitmap(home, cap, capBounds, paint);
         // Blend the inner edge of the original metal cap into the stretched center texture.
-        int seam = online ? capBounds.left : capBounds.right;
-        int insideCap = seam + (online ? 26 : -26);
+        int seam = right ? capBounds.left : capBounds.right;
+        int insideCap = seam + (right ? 26 : -26);
         paint.setShader(new LinearGradient(seam, 0, insideCap, 0,
                 Color.TRANSPARENT, Color.WHITE, Shader.TileMode.CLAMP));
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
@@ -326,15 +338,15 @@ final class MenuArtwork {
         paint.setXfermode(null);
 
         // Both sides use the same crack, with a narrow gap between their edges.
-        int offset = (online ? 4 : -4) - position.left;
+        int offset = (right ? 4 : -4) - position.left;
         Path crack = new Path();
-        crack.moveTo(MODE_CRACK[0] + offset, MODE_CRACK[1]);
-        for (int i = 2; i < MODE_CRACK.length; i += 2) {
-            crack.lineTo(MODE_CRACK[i] + offset, MODE_CRACK[i + 1]);
+        crack.moveTo(SPLIT_CRACK[0] + offset, SPLIT_CRACK[1]);
+        for (int i = 2; i < SPLIT_CRACK.length; i += 2) {
+            crack.lineTo(SPLIT_CRACK[i] + offset, SPLIT_CRACK[i + 1]);
         }
         Path outline = new Path(crack);
-        int outerEdge = online ? width : 0;
-        int inward = online ? -1 : 1;
+        int outerEdge = right ? width : 0;
+        int inward = right ? -1 : 1;
         outline.lineTo(outerEdge + 73 * inward, height - 4);
         outline.lineTo(outerEdge + 53 * inward, height - 14);
         outline.lineTo(outerEdge, 109);
@@ -343,15 +355,25 @@ final class MenuArtwork {
         outline.lineTo(outerEdge + 80 * inward, 3);
         outline.close();
 
-        drawModePlanes(canvas, paint, hero, online);
-        Bitmap label = BitmapFactory.decodeResource(button.getResources(),
-                online ? R.drawable.menu_multiplayer_label : R.drawable.menu_single_player_label);
-        float labelCenterX = online ? 131f : 236f;
+        int labelResource;
+        if (rank) {
+            Drawable icon = button.getContext().getDrawable(right ? R.drawable.ic_home_rank_cloud
+                    : R.drawable.ic_home_rank_local);
+            int iconLeft = right ? 219 : 81;
+            icon.setBounds(iconLeft, 55, iconLeft + 76, 131);
+            icon.draw(canvas);
+            labelResource = right ? R.drawable.menu_cloud_rank_label : R.drawable.menu_local_rank_label;
+        } else {
+            drawModePlanes(canvas, paint, hero, right);
+            labelResource = right ? R.drawable.menu_multiplayer_label : R.drawable.menu_single_player_label;
+        }
+        Bitmap label = BitmapFactory.decodeResource(button.getResources(), labelResource);
+        float labelCenterX = right ? 131f : 236f;
         canvas.drawBitmap(label, labelCenterX - label.getWidth() / 2f,
                 (height - label.getHeight()) / 2f, paint);
-        drawModeCrack(canvas, paint, crack, online);
+        drawSplitCrack(canvas, paint, crack, right, rank);
         button.setTouchOutline(outline, width, height);
-        setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, GOLD_GLOW);
+        setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, rank ? BLUE_GLOW : GOLD_GLOW);
     }
 
     private static void drawModePlanes(Canvas canvas, Paint paint, Bitmap hero, boolean online) {
@@ -366,18 +388,18 @@ final class MenuArtwork {
         paint.setColorFilter(null);
     }
 
-    private static void drawModeCrack(Canvas canvas, Paint paint, Path crack, boolean online) {
+    private static void drawSplitCrack(Canvas canvas, Paint paint, Path crack, boolean right, boolean rank) {
         canvas.save();
-        canvas.translate(online ? 2f : -2f, 0);
+        canvas.translate(right ? 2f : -2f, 0);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(7f);
-        paint.setColor(0xCF673B18);
+        paint.setColor(rank ? 0xCF0A276C : 0xCF673B18);
         canvas.drawPath(crack, paint);
         paint.setStrokeWidth(2.7f);
-        paint.setColor(0xEBEFB260);
+        paint.setColor(rank ? 0xEB39B9FF : 0xEBEFB260);
         canvas.drawPath(crack, paint);
         paint.setStrokeWidth(1.1f);
-        paint.setColor(0xE2FFF1CA);
+        paint.setColor(rank ? 0xE2D0FAFF : 0xE2FFF1CA);
         canvas.drawPath(crack, paint);
         canvas.restore();
     }

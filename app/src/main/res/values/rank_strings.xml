@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="rank_title">排行榜</string>
-    <string name="rank_source_local">本地</string>
-    <string name="rank_source_cloud">云端</string>
+    <string name="rank_local_entry">本地排行榜</string>
+    <string name="rank_cloud_entry">云端排行榜</string>
     <string name="rank_retry">重试</string>
     <string name="rank_cloud_read_failed">无法读取云排行榜</string>
     <string name="rank_cloud_save">上传到云排行榜</string>

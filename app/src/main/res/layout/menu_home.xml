@@ -43,4 +43,18 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:contentDescription="@string/rank_title" />
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_rank_local"
+        style="@style/HomeModeButton"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/rank_local_entry" />
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_rank_cloud"
+        style="@style/HomeModeButton"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/rank_cloud_entry" />
 </FrameLayout>

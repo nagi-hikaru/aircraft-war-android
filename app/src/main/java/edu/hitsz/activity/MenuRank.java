@@ -29,7 +29,7 @@ final class MenuRank {
     private final RankDao dao;
     private final ListView list;
     private final RadioGroup tabs;
-    private final RadioGroup sourceTabs;
+    private final View rankPage;
     private final View statusView;
     private final View retryButton;
     private final TextView emptyView;
@@ -49,6 +49,7 @@ final class MenuRank {
 
     MenuRank(Activity activity, View root) {
         this.activity = activity;
+        rankPage = root;
         MenuArtwork.bindRankPanel(root.findViewById(R.id.rank_panel_art));
         list = root.findViewById(R.id.lv_rank);
         statusView = root.findViewById(R.id.rank_status);
@@ -69,14 +70,6 @@ final class MenuRank {
             return true;
         });
 
-        sourceTabs = root.findViewById(R.id.rank_source_tabs);
-        sourceTabs.setOnCheckedChangeListener((group, checkedId) -> {
-            boolean selectedCloud = checkedId == R.id.rank_tab_cloud;
-            if (cloud == selectedCloud) return;
-            cloud = selectedCloud;
-            clearRows();
-            refresh();
-        });
         tabs = root.findViewById(R.id.rank_difficulty_tabs);
         tabs.setOnCheckedChangeListener((group, checkedId) -> {
             Difficulty difficulty;
@@ -105,7 +98,8 @@ final class MenuRank {
         playerName = incomingName;
         this.cloud = cloud;
         selectedDifficulty = difficulty;
-        sourceTabs.check(cloud ? R.id.rank_tab_cloud : R.id.rank_tab_local);
+        rankPage.setAccessibilityPaneTitle(activity.getString(cloud ? R.string.rank_cloud_entry
+                : R.string.rank_local_entry));
         checkDifficultyTab(difficulty);
         refresh();
     }
