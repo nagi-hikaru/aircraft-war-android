@@ -42,9 +42,6 @@ public class MainActivity extends ComponentActivity {
     private final OnBackPressedCallback menuBack = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
-            if (pages.getDisplayedChild() != RANK) {
-                setHomeSplit(HomeSplit.NONE, false);
-            }
             showPage(HOME);
         }
     };
@@ -118,17 +115,20 @@ public class MainActivity extends ComponentActivity {
         } else {
             online = savedInstanceState.getBoolean(ONLINE_MODE);
             int savedPage = savedInstanceState.getInt(MENU_PAGE, HOME);
-            boolean savedGameSplit = savedInstanceState.getBoolean(MODE_EXPANDED,
-                    savedPage == SAVED_MODE_PAGE || savedPage == SAVED_DIFFICULTY_PAGE);
-            HomeSplit savedSplit = savedInstanceState.getBoolean(RANK_EXPANDED)
-                    ? HomeSplit.RANK : savedGameSplit ? HomeSplit.GAME : HomeSplit.NONE;
-            setHomeSplit(savedSplit, false);
             if (savedPage == SAVED_RANK_PAGE) {
                 openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
                         savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME),
                         savedInstanceState.getBoolean(EXTRA_RANK_CLOUD));
+            } else if (savedPage == SAVED_DIFFICULTY_PAGE) {
+                showPage(DIFFICULTY);
             } else {
-                showPage(savedPage == SAVED_DIFFICULTY_PAGE ? DIFFICULTY : HOME);
+                showPage(HOME);
+                // 重建时仍停留在首页，恢复当时展开的按钮。
+                if (savedInstanceState.getBoolean(RANK_EXPANDED)) {
+                    setHomeSplit(HomeSplit.RANK, false);
+                } else if (savedInstanceState.getBoolean(MODE_EXPANDED, savedPage == SAVED_MODE_PAGE)) {
+                    setHomeSplit(HomeSplit.GAME, false);
+                }
             }
         }
     }
@@ -138,8 +138,6 @@ public class MainActivity extends ComponentActivity {
         super.onSaveInstanceState(outState);
         int page = pages.getDisplayedChild();
         outState.putBoolean(ONLINE_MODE, online);
-        outState.putBoolean(MODE_EXPANDED, homeSplit == HomeSplit.GAME);
-        outState.putBoolean(RANK_EXPANDED, homeSplit == HomeSplit.RANK);
         if (page == RANK) {
             outState.putInt(MENU_PAGE, SAVED_RANK_PAGE);
             outState.putString(Difficulty.EXTRA, ranking.getDifficulty().key);
@@ -147,6 +145,9 @@ public class MainActivity extends ComponentActivity {
             outState.putBoolean(EXTRA_RANK_CLOUD, ranking.isCloud());
         } else if (page == DIFFICULTY) {
             outState.putInt(MENU_PAGE, SAVED_DIFFICULTY_PAGE);
+        } else {
+            outState.putBoolean(MODE_EXPANDED, homeSplit == HomeSplit.GAME);
+            outState.putBoolean(RANK_EXPANDED, homeSplit == HomeSplit.RANK);
         }
     }
 
@@ -192,7 +193,11 @@ public class MainActivity extends ComponentActivity {
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
         artwork.setButtonGlowEnabled(page != RANK);
-        updateBackButton();
+        if (page == HOME) {
+            setHomeSplit(HomeSplit.NONE, false);
+        } else {
+            updateBackButton();
+        }
     }
 
     private void updateBackButton() {
@@ -202,7 +207,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showRequestedPage(Intent intent) {
-        setHomeSplit(HomeSplit.NONE, false);
         if (intent.getBooleanExtra(EXTRA_SHOW_RANK, false)) {
             openRank(Difficulty.fromKey(intent.getStringExtra(Difficulty.EXTRA)),
                     intent.getStringExtra(EXTRA_RANK_PLAYER_NAME), intent.getBooleanExtra(EXTRA_RANK_CLOUD, false));
