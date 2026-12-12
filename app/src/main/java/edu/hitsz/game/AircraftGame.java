@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 
 import androidx.core.graphics.ColorUtils;
 
@@ -90,8 +91,12 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     private final int maxEnemies, spawnCycle, shootCycle, enemyShootCycle;
     private final int eliteWeight, plusWeight, proWeight;
 
-    // 主线程只发布最新的触点，游戏线程统一更新英雄机的碰撞坐标。
-    private final AtomicReference<PointF> touchTarget = new AtomicReference<>();
+    // 主线程发布英雄机的拖拽目标，游戏线程更新实际碰撞坐标。
+    private final AtomicReference<PointF> heroTarget = new AtomicReference<>();
+    private final int dragSlop;
+    private int dragPointerId = MotionEvent.INVALID_POINTER_ID;
+    private float lastDragX, lastDragY;
+    private boolean dragging;
     private int leftGestureInset;
     private int rightGestureInset;
     private float lastTouchHeightFraction = Float.NaN;
@@ -109,6 +114,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
 
     public AircraftGame(Context context, Difficulty difficulty, GameEvents events) {
         super(context);
+        dragSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         healthLabel = context.getString(R.string.game_hud_health);
         scoreLabel = context.getString(R.string.game_hud_score);
         gameOverLabel = context.getString(R.string.game_over_title);
@@ -152,13 +158,16 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     @Override
     protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
         super.onSizeChanged(width, height, oldWidth, oldHeight);
+        dragPointerId = MotionEvent.INVALID_POINTER_ID;
         updateEdgeGestureExclusion();
     }
 
     public void updateEdgeGestureExclusion() {
         int width = getWidth();
         int height = getHeight();
-        if (isPaused() || width <= 0 || height <= 0
+        boolean paused = isPaused();
+        if (paused) dragPointerId = MotionEvent.INVALID_POINTER_ID;
+        if (paused || width <= 0 || height <= 0
                 || (leftGestureInset == 0 && rightGestureInset == 0)) {
             setSystemGestureExclusionRects(Collections.emptyList());
             return;
@@ -187,19 +196,61 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     public boolean onTouchEvent(MotionEvent event) {
         if (isPaused()) return true;
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE
-                || action == MotionEvent.ACTION_UP) {
-            touchTarget.set(new PointF(event.getX(), event.getY()));
-        }
-        if (action == MotionEvent.ACTION_UP) {
-            if (getHeight() > 0) {
-                // Keep the exclusion region stable until the active drag ends.
-                lastTouchHeightFraction = clamp(event.getY() / getHeight(), 0f, 1f);
-                updateEdgeGestureExclusion();
-            }
-            performClick();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+                dragPointerId = event.getPointerId(0);
+                lastDragX = event.getX();
+                lastDragY = event.getY();
+                dragging = false;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                int pointerIndex = event.findPointerIndex(dragPointerId);
+                if (pointerIndex >= 0) dragHeroTo(event.getX(pointerIndex), event.getY(pointerIndex));
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                int liftedIndex = event.getActionIndex();
+                if (event.getPointerId(liftedIndex) == dragPointerId) {
+                    if (dragging) {
+                        float y = event.getY(liftedIndex);
+                        dragHeroTo(event.getX(liftedIndex), y);
+                        if (getHeight() > 0) {
+                            // 手指拖动时保持边缘手势排除区的位置，抬手后再更新。
+                            lastTouchHeightFraction = clamp(y / getHeight(), 0f, 1f);
+                            updateEdgeGestureExclusion();
+                        }
+                    } else if (action == MotionEvent.ACTION_UP) {
+                        performClick();
+                    }
+                    dragPointerId = MotionEvent.INVALID_POINTER_ID;
+                }
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                dragPointerId = MotionEvent.INVALID_POINTER_ID;
+                break;
         }
         return true;
+    }
+
+    private void dragHeroTo(float x, float y) {
+        float dx = x - lastDragX;
+        float dy = y - lastDragY;
+        if (!dragging && dx * dx + dy * dy <= dragSlop * dragSlop) return;
+        dragging = true;
+        lastDragX = x;
+        lastDragY = y;
+
+        PointF target = heroTarget.get();
+        int width = getWidth();
+        int height = getHeight();
+        if (target == null || width <= 0 || height <= 0 || (dx == 0f && dy == 0f)) return;
+
+        float scale = Playfield.pixelScaleFor(width, height);
+        // 每次只加入这次滑动量，触到边缘后反向拖动可立即离开边缘。
+        PointF next = new PointF(
+                clampHeroCoordinate(target.x + dx, heroImage.getWidth() * scale, width),
+                clampHeroCoordinate(target.y + dy, heroImage.getHeight() * scale, height));
+        heroTarget.compareAndSet(target, next);
     }
 
     @Override
@@ -221,8 +272,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         if (previous == null) {
             moveHero(current.width / 2f, current.height - hero.getHeight(), current);
         } else {
-            // 尺寸变化前的触点坐标已失效，现有飞行物按新旧画布比例重定位。
-            touchTarget.set(null);
+            // 现有飞行物按新旧画布比例重定位。
             float scaleX = current.width / previous.width;
             float scaleY = current.height / previous.height;
             moveHero(hero.getLocationX() * scaleX, hero.getLocationY() * scaleY, current);
@@ -231,6 +281,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
             resizeObjects(enemyBullets, scaleX, scaleY, current.pixelScale);
             resizeObjects(props, scaleX, scaleY, current.pixelScale);
         }
+        heroTarget.set(new PointF(hero.getLocationX(), hero.getLocationY()));
     }
 
     private static void resizeObjects(List<? extends AbstractFlyingObject> objects,
@@ -250,8 +301,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         healingOverlay.update();
         if (chargeShieldFrames > 0) chargeShieldFrames--;
 
-        // 保留最新触点，绘制可在新快照发布前继续显示最近的位置。
-        PointF target = touchTarget.get();
+        PointF target = heroTarget.get();
         if (target != null) {
             moveHero(target.x, target.y, frame);
         }
@@ -487,8 +537,8 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     }
 
     private void drawHero(Canvas canvas, Playfield frame, RenderState state) {
-        // 使用最新触点预览拖拽，碰撞仍使用逻辑线程已应用的位置。
-        PointF target = isPaused() || state.gameOver ? null : touchTarget.get();
+        // 绘制预览最新的拖拽目标，碰撞仍使用逻辑线程已应用的位置。
+        PointF target = isPaused() || state.gameOver ? null : heroTarget.get();
         float width = state.heroWidth;
         float height = state.heroHeight;
         float x = target == null ? state.heroX : clampHeroCoordinate(target.x, width, frame.width);
