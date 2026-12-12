@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="launcher_background">#02113C</color>
     <color name="match_positive_text">#FF73F5AE</color>
     <color name="match_negative_text">#FFFF777E</color>
 </resources>
