@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
+import edu.hitsz.music.GameAudioSettings;
 import edu.hitsz.utils.PlayerSettings;
 
 /** 首页入口，管理共用背景上的菜单、难度选择和排行榜，并发起游戏页面跳转。 */
@@ -57,6 +58,7 @@ public class MainActivity extends ComponentActivity {
 
     private ViewFlipper pages;
     private MenuArtwork artwork;
+    private View menuBackground;
     private ImageButton audioButton;
     private View backButton;
     private View startButton;
@@ -86,6 +88,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         pages = findViewById(R.id.menu_pages);
+        menuBackground = findViewById(R.id.menu_background);
         audioButton = findViewById(R.id.button_home_audio);
         backButton = findViewById(R.id.button_menu_back);
         startButton = findViewById(R.id.button_start);
@@ -98,6 +101,12 @@ public class MainActivity extends ComponentActivity {
         matching = new MenuMatch(this, onlineGame::launch);
         getOnBackPressedDispatcher().addCallback(this, menuBack);
 
+        menuBackground.setOnClickListener(view -> collapseHomeSplit());
+        audioButton.setOnClickListener(view -> {
+            collapseHomeSplit();
+            GameAudioSettings.setEnabled(this, !GameAudioSettings.isEnabled(this));
+            MenuArtwork.refreshAudioButton(audioButton);
+        });
         findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
         startButton.setOnClickListener(view -> openGameModes());
         rankButton.setOnClickListener(view -> setHomeSplit(HomeSplit.RANK, true));
@@ -196,14 +205,16 @@ public class MainActivity extends ComponentActivity {
         if (page == HOME) {
             setHomeSplit(HomeSplit.NONE, false);
         } else {
-            updateBackButton();
+            updateNavigationControls();
         }
     }
 
-    private void updateBackButton() {
-        boolean canGoBack = pages.getDisplayedChild() != HOME || homeSplit != HomeSplit.NONE;
-        backButton.setVisibility(canGoBack ? View.VISIBLE : View.GONE);
-        menuBack.setEnabled(canGoBack);
+    private void updateNavigationControls() {
+        boolean onHome = pages.getDisplayedChild() == HOME;
+        boolean dismissOnTap = onHome && homeSplit != HomeSplit.NONE;
+        backButton.setVisibility(onHome ? View.GONE : View.VISIBLE);
+        menuBackground.setClickable(dismissOnTap);
+        menuBack.setEnabled(!onHome || dismissOnTap);
     }
 
     private void showRequestedPage(Intent intent) {
@@ -227,6 +238,7 @@ public class MainActivity extends ComponentActivity {
             return;
         }
 
+        collapseHomeSplit();
         GameDialog dialog = new GameDialog(this, 0,
                 R.string.dialog_cancel, R.string.player_open_settings);
         dialog.setMessage(getString(R.string.player_name_required));
@@ -237,15 +249,22 @@ public class MainActivity extends ComponentActivity {
         showMenuDialog(dialog);
     }
 
+    private void collapseHomeSplit() {
+        if (pages.getDisplayedChild() == HOME && homeSplit != HomeSplit.NONE) {
+            setHomeSplit(HomeSplit.NONE, false);
+        }
+    }
+
     private void setHomeSplit(HomeSplit split, boolean animate) {
         homeSplit = split;
         showSplit(startButton, singlePlayerButton, multiplayerButton, split == HomeSplit.GAME, animate);
         showSplit(rankButton, localRankButton, cloudRankButton, split == HomeSplit.RANK, animate);
-        updateBackButton();
+        updateNavigationControls();
     }
 
     private void showSplit(View parent, View left, View right, boolean expanded, boolean animate) {
         parent.animate().cancel();
+        parent.setClickable(!expanded);
         parent.setEnabled(!expanded);
         parent.setAlpha(1f);
         if (expanded && animate) {
@@ -290,6 +309,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showPlayerSettings() {
+        collapseHomeSplit();
         GameDialog dialog = new GameDialog(this, R.string.home_settings,
                 R.string.dialog_cancel, R.string.dialog_save);
         EditText input = dialog.showPlayerNameInput();

@@ -96,7 +96,8 @@ final class MenuArtwork {
 
         setArtwork(artFrame.findViewById(R.id.button_home_settings), home, SETTINGS_REGION,
                 BLUE_GLOW, CORNER_OUTLINE);
-        configureAudioButton(artFrame.findViewById(R.id.button_home_audio), home);
+        setArtwork(artFrame.findViewById(R.id.button_home_audio), home, AUDIO_REGION,
+                BLUE_GLOW, CORNER_OUTLINE);
         setArtwork(artFrame.findViewById(R.id.button_start), home, START_REGION, GOLD_GLOW,
                 0, 50, 9, 8, 11, 1, 89, 1, 92, 5, 100, 50, 100, 56, 93, 91, 91, 98, 10, 98, 7, 90, 0, 59);
         setArtwork(artFrame.findViewById(R.id.button_rank), home, RANK_REGION, BLUE_GLOW,
@@ -269,15 +270,6 @@ final class MenuArtwork {
         params.height = height;
         params.gravity = Gravity.TOP | Gravity.LEFT;
         control.setLayoutParams(params);
-    }
-
-    private void configureAudioButton(ImageButton audio, Bitmap home) {
-        setArtwork(audio, home, AUDIO_REGION, BLUE_GLOW, CORNER_OUTLINE);
-        audio.setOnClickListener(view -> {
-            Context context = view.getContext();
-            GameAudioSettings.setEnabled(context, !GameAudioSettings.isEnabled(context));
-            refreshAudioButton(audio);
-        });
     }
 
     static void refreshAudioButton(ImageButton audio) {
