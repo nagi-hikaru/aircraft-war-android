@@ -14,8 +14,6 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
-import androidx.core.graphics.ColorUtils;
-
 import edu.hitsz.R;
 import edu.hitsz.aircraft.instance.AbstractEnemy;
 import edu.hitsz.aircraft.instance.HeroAircraft;
@@ -24,6 +22,7 @@ import edu.hitsz.Image.FreezeOverlay;
 import edu.hitsz.Image.HealingOverlay;
 import edu.hitsz.Image.ImageManager;
 import edu.hitsz.Image.InvincibilityOverlay;
+import edu.hitsz.Image.PlayerHudOverlay;
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.bullet.BaseBullet;
 import edu.hitsz.factory.BossFactory;
@@ -51,9 +50,6 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     private static final int HERO_HIT_BLINK_PHASE_FRAMES = 3;
     private static final int HERO_HIT_INVULNERABILITY_FRAMES = 6 * HERO_HIT_BLINK_PHASE_FRAMES;
     private static final int HERO_HIT_DIM_ALPHA = 90;
-    private static final int HEALTH_COLOR_FULL = 0xFF087A63;
-    private static final int HEALTH_COLOR_HALF = 0xFF9C6807;
-    private static final int HEALTH_COLOR_LOW = 0xFFB9344B;
     private static final int CHARGE_CAPACITY = 100;
     private static final int CHARGE_SHIELD_DURATION_FRAMES = 100;
 
@@ -66,8 +62,6 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         void onGameOver(int score);
     }
 
-    private final String healthLabel;
-    private final String scoreLabel;
     private final String gameOverLabel;
     private final GameEvents events;
     private final Bitmap background;
@@ -76,6 +70,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     private final Matrix backgroundTransform = new Matrix();
     private final FreezeOverlay freezeOverlay;
     private final HealingOverlay healingOverlay = new HealingOverlay();
+    private final PlayerHudOverlay playerHudOverlay;
     private final ChargeBarOverlay chargeBarOverlay;
     private final InvincibilityOverlay invincibilityOverlay = new InvincibilityOverlay();
     private final Random random = new Random();
@@ -115,9 +110,9 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     public AircraftGame(Context context, Difficulty difficulty, GameEvents events) {
         super(context);
         dragSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        healthLabel = context.getString(R.string.game_hud_health);
-        scoreLabel = context.getString(R.string.game_hud_score);
         gameOverLabel = context.getString(R.string.game_over_title);
+        playerHudOverlay = new PlayerHudOverlay(context.getString(R.string.game_hud_health),
+                context.getString(R.string.game_hud_score));
         chargeBarOverlay = new ChargeBarOverlay(context.getString(R.string.game_hud_charge),
                 context.getString(R.string.game_hud_shield_active));
         this.events = events;
@@ -485,7 +480,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         }
         if (state.heroVisible) drawHero(canvas, frame, state);
 
-        drawHud(canvas, frame.pixelScale, state);
+        playerHudOverlay.draw(canvas, frame.pixelScale, state.hp, state.maxHp, state.score);
         boolean shieldActive = state.shieldFrames > 0;
         float chargeBarFraction = shieldActive
                 ? state.shieldFrames / (float) CHARGE_SHIELD_DURATION_FRAMES
@@ -493,47 +488,11 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         chargeBarOverlay.draw(canvas, frame.width, frame.height, frame.pixelScale,
                 chargeBarFraction, shieldActive);
         if (state.gameOver) {
+            paint.setColor(Color.WHITE);
             paint.setTextSize(26f * frame.pixelScale);
             float x = (frame.width - paint.measureText(gameOverLabel)) / 2;
             canvas.drawText(gameOverLabel, x, frame.height / 2f, paint);
         }
-    }
-
-    private void drawHud(Canvas canvas, float scale, RenderState state) {
-        float health = clamp(state.hp / (float) Math.max(1, state.maxHp), 0f, 1f);
-        float left = 12f * scale;
-        float width = 168f * scale;
-        float top = 12f * scale;
-        float bottom = 38f * scale;
-        float border = 2f * scale;
-        float innerLeft = left + border;
-        float innerTop = top + border;
-        float innerBottom = bottom - border;
-        float innerRadius = 3f * scale;
-
-        paint.setColor(0xFF53B8EF);
-        canvas.drawRoundRect(left, top, left + width, bottom, 5f * scale, 5f * scale, paint);
-        paint.setColor(0xFF102748);
-        canvas.drawRoundRect(innerLeft, innerTop, left + width - border, innerBottom,
-                innerRadius, innerRadius, paint);
-        if (health > 0f) {
-            int healthColor = health <= .5f
-                    ? ColorUtils.blendARGB(HEALTH_COLOR_LOW, HEALTH_COLOR_HALF, health * 2f)
-                    : ColorUtils.blendARGB(HEALTH_COLOR_HALF, HEALTH_COLOR_FULL, (health - .5f) * 2f);
-            paint.setColor(healthColor);
-            canvas.drawRoundRect(innerLeft, innerTop, innerLeft + (width - 2f * border) * health,
-                    innerBottom, innerRadius, innerRadius, paint);
-        }
-
-        paint.setColor(Color.WHITE);
-        paint.setShadowLayer(2f * scale, 0f, scale, Color.BLACK);
-        paint.setTextSize(18f * scale);
-        String healthText = healthLabel + " " + state.hp;
-        canvas.drawText(healthText, left + (width - paint.measureText(healthText)) / 2f,
-                31f * scale, paint);
-        paint.setTextSize(24f * scale);
-        canvas.drawText(scoreLabel + " " + state.score, left, 65f * scale, paint);
-        paint.clearShadowLayer();
     }
 
     private void drawHero(Canvas canvas, Playfield frame, RenderState state) {
