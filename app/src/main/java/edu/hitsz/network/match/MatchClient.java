@@ -41,6 +41,7 @@ public final class MatchClient implements AutoCloseable {
     private boolean connected;
     private boolean closed;
     private boolean dead;
+    private boolean rematchRequested;
     private String matchId;
     private Difficulty difficulty;
     private String playerId;
@@ -174,8 +175,24 @@ public final class MatchClient implements AutoCloseable {
 
     private void sendScoreMessage(String type, int score) {
         if (closed || matchId == null || dead) return;
+        sendInMatch(type, score);
+    }
+
+    public void requestRematch() {
+        if (closed || !dead || rematchRequested) return;
+        rematchRequested = true;
+        sendInMatch(MatchMessage.REMATCH, null);
+    }
+
+    public void cancelRematch() {
+        listener = null;
+        if (!closed) sendInMatch(MatchMessage.CANCEL_REMATCH, null);
+        close();
+    }
+
+    private void sendInMatch(String type, Integer score) {
         try {
-            send(MatchMessage.score(type, matchId, score));
+            send(MatchMessage.inMatch(type, matchId, score));
         } catch (JSONException invalidMessage) {
             disconnect(false);
         }
@@ -203,9 +220,14 @@ public final class MatchClient implements AutoCloseable {
                     close();
                     break;
                 case MatchMessage.START:
-                    if (matchId != null) break;
+                    String nextId = fields.getString("matchId");
+                    if (matchId != null && (!rematchRequested || matchId.equals(nextId))) break;
                     JSONObject opponent = fields.getJSONObject("opponent");
-                    matchId = fields.getString("matchId");
+                    matchId = nextId;
+                    rematchRequested = false;
+                    dead = false;
+                    opponentScore = 0;
+                    opponentDead = false;
                     playerId = fields.getString("playerId");
                     opponentId = opponent.getString("id");
                     opponentName = opponent.getString("name");
@@ -229,10 +251,10 @@ public final class MatchClient implements AutoCloseable {
                             : playerId.equals(fields.getString("winnerId")) ? Outcome.WIN : Outcome.LOSS;
                     int score = scores.getInt(playerId);
                     opponentScore = scores.getInt(opponentId);
-                    Listener receiver = listener;
-                    close();
-                    if (receiver != null) receiver.onMatchResult(score, opponentScore, outcome);
+                    // 游戏页决定是否为好友再战保留这条连接。
+                    if (listener != null) listener.onMatchResult(score, opponentScore, outcome);
                     break;
+                case MatchMessage.CANCEL_REMATCH:
                 case MatchMessage.MATCH_ABORTED:
                     if (matches(fields)) disconnect(true);
                     break;

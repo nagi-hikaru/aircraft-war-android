@@ -62,6 +62,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private String savedPlayerName;
     private boolean savedToCloud;
     private boolean online;
+    private boolean friends;
     private MatchClient matchClient;
     private GameDialog matchDialog;
     private View opponentHud;
@@ -81,6 +82,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         difficulty = Difficulty.fromKey(getIntent().getStringExtra(Difficulty.EXTRA));
         playerName = PlayerSettings.getName(this);
         online = getIntent().hasExtra(EXTRA_MATCH_TOKEN);
+        friends = getIntent().getBooleanExtra(EXTRA_FRIEND_MATCH, false);
         if (online) matchClient = MatchClient.takeHandoff(getIntent().getStringExtra(EXTRA_MATCH_TOKEN));
         audioEnabled = GameAudioSettings.isEnabled(this);
         music = new MyMediaPlayer(this, difficulty);
@@ -239,7 +241,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     protected void onStop() {
         visible = false;
         stopCountdown();
-        if (matchClient != null && !isFinishing()) {
+        if (matchClient != null && matchEndTitle != 0) {
+            closeMatch();
+            dismissMatchDialog();
+        } else if (matchClient != null && !isFinishing()) {
             endMatch(R.string.match_interrupted, getString(R.string.match_left_in_background));
         } else {
             closeMatch();
@@ -319,6 +324,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     @Override
     public void onMatchStarted(String name, Difficulty selected) {
         if (isFinishing()) return;
+        if (matchEndTitle != 0) {
+            // 用原连接重建游戏页，重置本局的计分、游戏对象、音效和倒计时。
+            getIntent().putExtra(EXTRA_MATCH_TOKEN, matchClient.prepareHandoff());
+            matchClient = null;
+            dismissMatchDialog();
+            recreate();
+            return;
+        }
         opponentName = name;
         dismissMatchDialog();
         onOpponentScore(0, false);
@@ -356,6 +369,14 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     public void onMatchDisconnected(boolean opponentLeft) {
         int message = opponentLeft ? R.string.match_opponent_left : opponentName == null
                 ? R.string.match_connection_failed : R.string.match_connection_lost;
+        if (matchEndTitle != 0) {
+            // 结算后收到取消或断线通知，保留已结算的比分。
+            matchClient = null;
+            dismissMatchDialog();
+            matchEndMessage += "\n" + getString(message);
+            showMatchEnd();
+            return;
+        }
         endMatch(R.string.match_interrupted, getString(message));
     }
 
@@ -371,7 +392,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void endMatch(int title, String message) {
         stopCountdown();
-        closeMatch();
+        if (!friends || title == R.string.match_interrupted) closeMatch();
         dismissMatchDialog();
         matchEndTitle = title;
         matchEndMessage = message;
@@ -382,9 +403,13 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void showMatchEnd() {
         if (!visible || isFinishing() || matchDialog != null) return;
-        boolean friends = getIntent().getBooleanExtra(EXTRA_FRIEND_MATCH, false);
-        matchDialog = new GameDialog(this, matchEndTitle, R.string.lobby_return,
-                friends ? R.string.return_to_menu : R.string.match_retry);
+        boolean settled = matchEndTitle != R.string.match_interrupted;
+        boolean lobbyOnly = friends && settled && matchClient == null;
+        int action = !friends ? R.string.match_retry
+                : settled ? R.string.room_rematch : R.string.return_to_menu;
+        matchDialog = lobbyOnly
+                ? GameDialog.forStatus(this, matchEndTitle, R.string.lobby_return)
+                : new GameDialog(this, matchEndTitle, R.string.lobby_return, action);
         if (matchEndTitle == R.string.match_win) {
             matchDialog.setHeadingColor(R.color.match_positive_text);
         } else if (matchEndTitle == R.string.match_loss) {
@@ -392,7 +417,17 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         }
         matchDialog.setMessage(matchEndMessage);
         matchDialog.secondary.setOnClickListener(view -> returnToLobby());
-        if (friends) {
+        if (lobbyOnly) {
+            matchDialog.primary.setOnClickListener(view -> returnToLobby());
+        } else if (friends && settled) {
+            matchDialog.primary.setOnClickListener(view -> {
+                // 按钮已改为状态提示，禁止重复点击时仍保持文字清晰。
+                matchDialog.primary.setTextColor(matchDialog.primary.getCurrentTextColor());
+                matchDialog.primary.setText(R.string.room_rematch_waiting);
+                matchDialog.primary.setEnabled(false);
+                matchClient.requestRematch();
+            });
+        } else if (friends) {
             matchDialog.primary.setOnClickListener(view -> returnToMenu());
         } else {
             matchDialog.primary.setOnClickListener(view -> {
@@ -400,22 +435,33 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
                 finish();
             });
         }
-        if (matchEndTitle == R.string.match_win || matchEndTitle == R.string.match_loss
-                || matchEndTitle == R.string.match_draw) {
-            matchDialog.showCloudUpload(view -> uploadScore(matchDialog));
+        if (settled && !lobbyOnly) {
+            matchDialog.showCloudUpload(view -> {
+                if (friends) {
+                    closeMatch();
+                    // 即使上传失败，也只能重试上传或返回大厅。
+                    matchDialog.primary.setVisibility(View.GONE);
+                }
+                uploadScore(matchDialog);
+            });
         }
-        matchDialog.setOnCancelListener(dialog -> finish());
+        matchDialog.setOnCancelListener(dialog -> {
+            closeMatch();
+            finish();
+        });
         matchDialog.show();
     }
 
     private void returnToLobby() {
+        closeMatch();
         setResult(RESULT_RETURN_LOBBY);
         finish();
     }
 
     private void closeMatch() {
         if (matchClient == null) return;
-        matchClient.close();
+        if (friends && matchEndTitle != 0) matchClient.cancelRematch();
+        else matchClient.close();
         matchClient = null;
     }
 

@@ -18,6 +18,8 @@
     <string name="match_connection_failed">无法连接服务器</string>
     <string name="match_left_in_background">游戏已离开前台，本次联机已结束。</string>
     <string name="match_retry">重新匹配</string>
+    <string name="room_rematch">再来一局</string>
+    <string name="room_rematch_waiting">等待对手…</string>
     <string name="lobby_title">联机大厅</string>
     <string name="lobby_random">随机匹配</string>
     <string name="lobby_create">创建房间</string>

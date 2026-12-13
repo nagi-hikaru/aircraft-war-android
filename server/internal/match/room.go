@@ -43,8 +43,11 @@ type roomPlayer struct {
 }
 
 type room struct {
-	id      string
-	players [2]roomPlayer
+	id         string
+	difficulty string
+	friends    bool
+	players    [2]roomPlayer
+	rematch    [2]bool
 }
 
 // matchmaker 按难度暂存等待者，并串行处理匹配、比分和断线事件。
@@ -97,6 +100,20 @@ func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
 			l.guestAway = request.Type == "ROOM_AWAY"
 			l.broadcast()
 		}
+	case "REMATCH", "CANCEL_REMATCH":
+		game := client.room
+		// 两端可能同时退出，忽略已释放房间或上一局的迟到消息。
+		if game == nil || game.id != request.MatchID || !game.canRematch() {
+			return
+		}
+		if request.Type == "CANCEL_REMATCH" {
+			game.cancelRematch(client.playerIndex)
+			return
+		}
+		game.rematch[client.playerIndex] = true
+		if game.rematch[0] && game.rematch[1] {
+			game.startRound()
+		}
 	case "SCORE", "DEAD":
 		if client.room == nil || client.room.id != request.MatchID {
 			client.sendError("invalid_match")
@@ -120,13 +137,14 @@ func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
 	}
 	delete(rooms.waiting, difficulty)
 	client.waitingName = name
-	startMatch(opponent, client, difficulty)
+	startMatch(opponent, client, difficulty, false)
 }
 
 // startMatch 将排队或好友房间中的两名玩家交给同一套对战逻辑。
-func startMatch(opponent, client *matchClient, difficulty string) {
+func startMatch(opponent, client *matchClient, difficulty string, friends bool) {
 	game := &room{
-		id: rand.Text(),
+		difficulty: difficulty,
+		friends:    friends,
 		players: [2]roomPlayer{
 			{client: opponent, info: playerInfo{ID: "p1", Name: opponent.waitingName}},
 			{client: client, info: playerInfo{ID: "p2", Name: client.waitingName}},
@@ -137,9 +155,20 @@ func startMatch(opponent, client *matchClient, difficulty string) {
 		player.client.waitingName = ""
 		player.client.room = game
 		player.client.playerIndex = index
+	}
+	game.startRound()
+}
+
+// 每一局使用独立的对局编号，保留原来的玩家、连接和难度。
+func (game *room) startRound() {
+	game.id = rand.Text()
+	game.rematch = [2]bool{}
+	for index := range game.players {
+		player := &game.players[index]
+		player.score, player.dead = 0, false
 		player.client.send(matchMessage{
 			Type:       "START",
-			Difficulty: difficulty,
+			Difficulty: game.difficulty,
 			MatchID:    game.id,
 			PlayerID:   player.info.ID,
 			Opponent:   &game.players[1-index].info,
@@ -191,6 +220,17 @@ func (game *room) finish() {
 	for _, player := range game.players {
 		player.client.send(result)
 	}
+	if !game.friends {
+		game.release()
+	}
+}
+
+func (game *room) canRematch() bool {
+	return game.friends && game.players[0].dead && game.players[1].dead
+}
+
+func (game *room) cancelRematch(index int) {
+	game.players[1-index].client.send(matchMessage{Type: "CANCEL_REMATCH", MatchID: game.id})
 	game.release()
 }
 
@@ -210,6 +250,10 @@ func (rooms *matchmaker) disconnect(client *matchClient) {
 		delete(rooms.waiting, difficulty)
 	}
 	if game := client.room; game != nil {
+		if game.canRematch() {
+			game.cancelRematch(client.playerIndex)
+			return
+		}
 		game.players[1-client.playerIndex].client.send(matchMessage{
 			Type:    "MATCH_ABORTED",
 			MatchID: game.id,

@@ -20,6 +20,8 @@ final class MatchMessage {
     static final String SCORE = "SCORE";
     static final String DEAD = "DEAD";
     static final String RESULT = "RESULT";
+    static final String REMATCH = "REMATCH";
+    static final String CANCEL_REMATCH = "CANCEL_REMATCH";
     static final String MATCH_ABORTED = "MATCH_ABORTED";
     static final String ERROR = "ERROR";
 
@@ -36,7 +38,7 @@ final class MatchMessage {
                 .put("difficulty", difficulty).put("roomCode", roomCode).toString();
     }
 
-    static String score(String type, String matchId, int score) throws JSONException {
+    static String inMatch(String type, String matchId, Integer score) throws JSONException {
         return new JSONObject().put("type", type).put("matchId", matchId)
                 .put("score", score).toString();
     }

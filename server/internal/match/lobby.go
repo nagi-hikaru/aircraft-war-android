@@ -104,7 +104,7 @@ func (rooms *matchmaker) startLobby(client *matchClient) {
 		client.sendError("guest_not_ready")
 	default:
 		rooms.removeLobby(l)
-		startMatch(l.host, l.guest, l.difficulty)
+		startMatch(l.host, l.guest, l.difficulty, true)
 	}
 }
 
