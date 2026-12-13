@@ -106,6 +106,12 @@ final class GameDialog extends Dialog {
         message.setVisibility(View.VISIBLE);
     }
 
+    void addLobbyDetails() {
+        LinearLayout content = (LinearLayout) message.getParent();
+        View details = getLayoutInflater().inflate(R.layout.dialog_lobby, content, false);
+        content.addView(details, content.indexOfChild(message) + 1);
+    }
+
     EditText showPlayerNameInput() {
         playerName.setVisibility(View.VISIBLE);
         playerName.requestFocus();

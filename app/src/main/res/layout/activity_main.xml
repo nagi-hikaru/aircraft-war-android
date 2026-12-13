@@ -37,6 +37,8 @@
             <include layout="@layout/menu_rank" />
 
             <include layout="@layout/menu_settings" />
+
+            <include layout="@layout/menu_lobby" />
         </ViewFlipper>
 
         <ImageButton

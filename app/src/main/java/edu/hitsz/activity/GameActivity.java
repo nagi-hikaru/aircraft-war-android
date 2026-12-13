@@ -32,6 +32,7 @@ import edu.hitsz.utils.PlayerSettings;
 
 /** 管理一局游戏的页面生命周期、音频、联机事件和结算操作。 */
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
+    static final String EXTRA_FRIEND_MATCH = "friend_match";
     static final String EXTRA_MATCH_TOKEN = "match_token";
     private static final long COUNTDOWN_SECONDS = 3;
     private static final long SECOND_MS = 1000;
@@ -314,7 +315,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     }
 
     @Override
-    public void onMatchStarted(String name) {
+    public void onMatchStarted(String name, Difficulty selected) {
         if (isFinishing()) return;
         opponentName = name;
         dismissMatchDialog();
@@ -379,16 +380,19 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void showMatchEnd() {
         if (!visible || isFinishing() || matchDialog != null) return;
-        matchDialog = new GameDialog(this, matchEndTitle, R.string.return_to_menu, R.string.match_retry);
+        boolean friends = getIntent().getBooleanExtra(EXTRA_FRIEND_MATCH, false);
+        matchDialog = new GameDialog(this, matchEndTitle, R.string.return_to_menu,
+                friends ? R.string.lobby_return : R.string.match_retry);
         if (matchEndTitle == R.string.match_win) {
             matchDialog.setHeadingColor(R.color.match_positive_text);
         } else if (matchEndTitle == R.string.match_loss) {
             matchDialog.setHeadingColor(R.color.match_negative_text);
         }
         matchDialog.setMessage(matchEndMessage);
-        matchDialog.secondary.setOnClickListener(view -> finish());
+        matchDialog.secondary.setOnClickListener(view -> returnToMenu());
         matchDialog.primary.setOnClickListener(view -> {
-            setResult(RESULT_OK, new Intent().putExtra(Difficulty.EXTRA, difficulty.key));
+            setResult(RESULT_OK, new Intent().putExtra(Difficulty.EXTRA, difficulty.key)
+                    .putExtra(EXTRA_FRIEND_MATCH, friends));
             finish();
         });
         if (matchEndTitle == R.string.match_win || matchEndTitle == R.string.match_loss

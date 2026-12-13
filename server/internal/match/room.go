@@ -15,6 +15,7 @@ type matchClient struct {
 	// 以下字段与房间状态由 matchmaker.mu 保护。
 	waitingDifficulty string
 	waitingName       string
+	lobby             *lobby
 	room              *room
 	playerIndex       int
 }
@@ -50,10 +51,11 @@ type room struct {
 type matchmaker struct {
 	mu      sync.Mutex
 	waiting map[string]*matchClient
+	lobbies map[string]*lobby
 }
 
 func newMatchmaker() *matchmaker {
-	return &matchmaker{waiting: make(map[string]*matchClient)}
+	return &matchmaker{waiting: make(map[string]*matchClient), lobbies: make(map[string]*lobby)}
 }
 
 func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
@@ -66,8 +68,35 @@ func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
 	switch request.Type {
 	case "PING":
 		client.send(matchMessage{Type: "PONG"})
-	case "JOIN":
-		rooms.join(client, strings.TrimSpace(request.Name), request.Difficulty)
+	case "JOIN", "CREATE_ROOM", "JOIN_ROOM":
+		if client.room != nil || client.lobby != nil || client.waitingDifficulty != "" {
+			client.sendError("already_joined")
+			return
+		}
+		name := strings.TrimSpace(request.Name)
+		difficulty := request.Difficulty
+		validDifficulty := difficulty == "easy" || difficulty == "medium" || difficulty == "hell"
+		if name == "" || (request.Type != "JOIN_ROOM" && !validDifficulty) {
+			client.sendError("invalid_join")
+			return
+		}
+		switch request.Type {
+		case "JOIN":
+			rooms.join(client, name, difficulty)
+		case "CREATE_ROOM":
+			rooms.createLobby(client, name, difficulty)
+		case "JOIN_ROOM":
+			rooms.joinLobby(client, name, request.RoomCode)
+		}
+	case "LEAVE_ROOM":
+		rooms.leaveLobby(client)
+	case "START_ROOM":
+		rooms.startLobby(client)
+	case "ROOM_AWAY", "ROOM_BACK":
+		if l := client.lobby; l != nil && l.guest == client {
+			l.guestAway = request.Type == "ROOM_AWAY"
+			l.broadcast()
+		}
 	case "SCORE", "DEAD":
 		if client.room == nil || client.room.id != request.MatchID {
 			client.sendError("invalid_match")
@@ -81,15 +110,6 @@ func (rooms *matchmaker) handle(client *matchClient, request matchRequest) {
 
 // join 在调用方持锁时配对同难度玩家，或登记为该难度的等待者。
 func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
-	if client.room != nil || client.waitingDifficulty != "" {
-		client.sendError("already_joined")
-		return
-	}
-	if name == "" || (difficulty != "easy" && difficulty != "medium" && difficulty != "hell") {
-		client.sendError("invalid_join")
-		return
-	}
-
 	opponent := rooms.waiting[difficulty]
 	if opponent == nil || opponent.ctx.Err() != nil {
 		rooms.waiting[difficulty] = client
@@ -99,23 +119,30 @@ func (rooms *matchmaker) join(client *matchClient, name, difficulty string) {
 		return
 	}
 	delete(rooms.waiting, difficulty)
+	client.waitingName = name
+	startMatch(opponent, client, difficulty)
+}
+
+// startMatch 将排队或好友房间中的两名玩家交给同一套对战逻辑。
+func startMatch(opponent, client *matchClient, difficulty string) {
 	game := &room{
 		id: rand.Text(),
 		players: [2]roomPlayer{
 			{client: opponent, info: playerInfo{ID: "p1", Name: opponent.waitingName}},
-			{client: client, info: playerInfo{ID: "p2", Name: name}},
+			{client: client, info: playerInfo{ID: "p2", Name: client.waitingName}},
 		},
 	}
-	opponent.waitingDifficulty = ""
-	opponent.waitingName = ""
 	for index, player := range game.players {
+		player.client.waitingDifficulty = ""
+		player.client.waitingName = ""
 		player.client.room = game
 		player.client.playerIndex = index
 		player.client.send(matchMessage{
-			Type:     "START",
-			MatchID:  game.id,
-			PlayerID: player.info.ID,
-			Opponent: &game.players[1-index].info,
+			Type:       "START",
+			Difficulty: difficulty,
+			MatchID:    game.id,
+			PlayerID:   player.info.ID,
+			Opponent:   &game.players[1-index].info,
 		})
 	}
 }
@@ -178,6 +205,7 @@ func (rooms *matchmaker) disconnect(client *matchClient) {
 	rooms.mu.Lock()
 	defer rooms.mu.Unlock()
 
+	rooms.leaveLobby(client)
 	if difficulty := client.waitingDifficulty; rooms.waiting[difficulty] == client {
 		delete(rooms.waiting, difficulty)
 	}

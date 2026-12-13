@@ -31,23 +31,27 @@ public class MainActivity extends ComponentActivity {
     private static final int DIFFICULTY = 1;
     private static final int RANK = 2;
     private static final int SETTINGS = 3;
+    private static final int LOBBY = 4;
     private static final int SAVED_MODE_PAGE = 1;
     private static final int SAVED_DIFFICULTY_PAGE = 2;
     private static final int SAVED_RANK_PAGE = 3;
     private static final int SAVED_SETTINGS_PAGE = 4;
+    private static final int SAVED_LOBBY_PAGE = 5;
     private static final String SETTINGS_SECTION = "settings_section";
     private static final String MENU_PAGE = "menu_page";
-    private static final String ONLINE_MODE = "online_mode";
+    private static final String GAME_MODE = "game_mode";
     private static final String MODE_EXPANDED = "mode_expanded";
     private static final String RANK_EXPANDED = "rank_expanded";
 
+    private enum GameMode { SINGLE, RANDOM, CREATE_ROOM }
     private enum HomeSplit { NONE, GAME, RANK }
 
     private final OnBackPressedCallback menuBack = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
-            if (pages.getDisplayedChild() == SETTINGS && settings.goBack()) return;
-            showPage(HOME);
+            int page = pages.getDisplayedChild();
+            if (page == SETTINGS && settings.goBack()) return;
+            showPage(page == DIFFICULTY && mode != GameMode.SINGLE ? LOBBY : HOME);
         }
     };
 
@@ -55,7 +59,11 @@ public class MainActivity extends ComponentActivity {
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 Intent data = result.getData();
                 if (result.getResultCode() == Activity.RESULT_OK && data != null) {
-                    openDifficulty(true);
+                    if (data.getBooleanExtra(GameActivity.EXTRA_FRIEND_MATCH, false)) {
+                        showPage(LOBBY);
+                        return;
+                    }
+                    openDifficulty(GameMode.RANDOM);
                     startGame(Difficulty.fromKey(data.getStringExtra(Difficulty.EXTRA)));
                 }
             });
@@ -72,7 +80,8 @@ public class MainActivity extends ComponentActivity {
     private View localRankButton;
     private View cloudRankButton;
     private HomeSplit homeSplit = HomeSplit.NONE;
-    private boolean online;
+    private GameMode mode = GameMode.SINGLE;
+    private MenuLobby lobby;
     private GameDialog menuDialog;
     private MenuMatch matching;
     private MenuRank ranking;
@@ -104,6 +113,7 @@ public class MainActivity extends ComponentActivity {
         cloudRankButton = findViewById(R.id.button_rank_cloud);
         artwork = new MenuArtwork(findViewById(R.id.menu_art_frame));
         matching = new MenuMatch(this, onlineGame::launch);
+        lobby = new MenuLobby(this, onlineGame::launch);
         getOnBackPressedDispatcher().addCallback(this, menuBack);
 
         menuBackground.setOnClickListener(view -> collapseHomeSplit());
@@ -118,8 +128,11 @@ public class MainActivity extends ComponentActivity {
         rankButton.setOnClickListener(view -> setHomeSplit(HomeSplit.RANK, true));
         localRankButton.setOnClickListener(view -> openRank(Difficulty.EASY, null, false));
         cloudRankButton.setOnClickListener(view -> openRank(Difficulty.EASY, null, true));
-        singlePlayerButton.setOnClickListener(view -> openDifficulty(false));
-        multiplayerButton.setOnClickListener(view -> openDifficulty(true));
+        singlePlayerButton.setOnClickListener(view -> openDifficulty(GameMode.SINGLE));
+        multiplayerButton.setOnClickListener(view -> showPage(LOBBY));
+        findViewById(R.id.button_random_match).setOnClickListener(view -> openDifficulty(GameMode.RANDOM));
+        findViewById(R.id.button_create_room).setOnClickListener(view -> openDifficulty(GameMode.CREATE_ROOM));
+        findViewById(R.id.button_join_room).setOnClickListener(view -> lobby.promptCode());
         findViewById(R.id.button_easy).setOnClickListener(view -> startGame(Difficulty.EASY));
         findViewById(R.id.button_medium).setOnClickListener(view -> startGame(Difficulty.MEDIUM));
         findViewById(R.id.button_hell).setOnClickListener(view -> startGame(Difficulty.HELL));
@@ -128,12 +141,14 @@ public class MainActivity extends ComponentActivity {
         if (savedInstanceState == null) {
             showRequestedPage(getIntent());
         } else {
-            online = savedInstanceState.getBoolean(ONLINE_MODE);
+            mode = GameMode.valueOf(savedInstanceState.getString(GAME_MODE, GameMode.SINGLE.name()));
             int savedPage = savedInstanceState.getInt(MENU_PAGE, HOME);
             if (savedPage == SAVED_RANK_PAGE) {
                 openRank(Difficulty.fromKey(savedInstanceState.getString(Difficulty.EXTRA)),
                         savedInstanceState.getString(EXTRA_RANK_PLAYER_NAME),
                         savedInstanceState.getBoolean(EXTRA_RANK_CLOUD));
+            } else if (savedPage == SAVED_LOBBY_PAGE) {
+                showPage(LOBBY);
             } else if (savedPage == SAVED_DIFFICULTY_PAGE) {
                 showPage(DIFFICULTY);
             } else if (savedPage == SAVED_SETTINGS_PAGE) {
@@ -155,12 +170,14 @@ public class MainActivity extends ComponentActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         int page = pages.getDisplayedChild();
-        outState.putBoolean(ONLINE_MODE, online);
+        outState.putString(GAME_MODE, mode.name());
         if (page == RANK) {
             outState.putInt(MENU_PAGE, SAVED_RANK_PAGE);
             outState.putString(Difficulty.EXTRA, ranking.getDifficulty().key);
             outState.putString(EXTRA_RANK_PLAYER_NAME, ranking.getPlayerName());
             outState.putBoolean(EXTRA_RANK_CLOUD, ranking.isCloud());
+        } else if (page == LOBBY) {
+            outState.putInt(MENU_PAGE, SAVED_LOBBY_PAGE);
         } else if (page == DIFFICULTY) {
             outState.putInt(MENU_PAGE, SAVED_DIFFICULTY_PAGE);
         } else if (page == SETTINGS) {
@@ -182,6 +199,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        lobby.setBackground(false);
         MenuArtwork.refreshAudioButton(audioButton);
         if (pages.getDisplayedChild() == RANK) ranking.refresh();
     }
@@ -198,11 +216,13 @@ public class MainActivity extends ComponentActivity {
     protected void onStop() {
         artwork.setAnimationRunning(false);
         matching.cancel();
+        lobby.setBackground(true);
         super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        lobby.close();
         if (menuDialog != null) menuDialog.dismiss();
         if (ranking != null) ranking.hide();
         super.onDestroy();
@@ -211,6 +231,7 @@ public class MainActivity extends ComponentActivity {
     private void showPage(int page) {
         // 离开排行榜时取消其异步查询。页面切换只替换内容区。
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
+        if (pages.getDisplayedChild() == LOBBY && page != LOBBY) lobby.close();
         if (page == SETTINGS) settings.showMenu();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
@@ -302,8 +323,8 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    private void openDifficulty(boolean online) {
-        this.online = online;
+    private void openDifficulty(GameMode mode) {
+        this.mode = mode;
         showPage(DIFFICULTY);
     }
 
@@ -314,7 +335,10 @@ public class MainActivity extends ComponentActivity {
             showPage(HOME);
             return;
         }
-        if (online) {
+        if (mode == GameMode.CREATE_ROOM) {
+            showPage(LOBBY);
+            lobby.create(difficulty, name);
+        } else if (mode == GameMode.RANDOM) {
             matching.start(difficulty, name);
         } else {
             startActivity(new Intent(this, GameActivity.class).putExtra(Difficulty.EXTRA, difficulty.key));

@@ -105,6 +105,9 @@ final class MenuArtwork {
         ModeButton singlePlayer = artFrame.findViewById(R.id.button_mode_local);
         ModeButton multiplayer = artFrame.findViewById(R.id.button_mode_online);
         Bitmap hero = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.hero_aircraft);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_random_match), home, hero, R.string.lobby_random);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_create_room), home, hero, R.string.lobby_create);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_join_room), home, hero, R.string.lobby_join);
         setSplitArtwork(singlePlayer, home, hero, false, false);
         setSplitArtwork(multiplayer, home, hero, false, true);
         setSplitArtwork(artFrame.findViewById(R.id.button_rank_local), home, hero, true, false);
@@ -145,6 +148,9 @@ final class MenuArtwork {
             place(artFrame, R.id.button_rank_cloud, x, y, scaleX, scaleY, CLOUD_RANK_REGION);
             place(artFrame, R.id.button_mode_local, x, y, scaleX, scaleY, LEFT_SPLIT_REGION);
             place(artFrame, R.id.button_mode_online, x, y, scaleX, scaleY, RIGHT_SPLIT_REGION);
+            place(artFrame, R.id.button_random_match, x, y, scaleX, scaleY, new Rect(86, 620, 855, 814));
+            place(artFrame, R.id.button_create_room, x, y, scaleX, scaleY, new Rect(86, 840, 463, 987));
+            place(artFrame, R.id.button_join_room, x, y, scaleX, scaleY, new Rect(478, 840, 855, 987));
             place(artFrame, R.id.button_easy, x, y, scaleX, scaleY, new Rect(91, 538, 855, 702));
             place(artFrame, R.id.button_medium, x, y, scaleX, scaleY, new Rect(91, 719, 855, 883));
             place(artFrame, R.id.button_hell, x, y, scaleX, scaleY, new Rect(90, 900, 856, 1064));
@@ -298,6 +304,64 @@ final class MenuArtwork {
                 button.left + Math.round((half.right - START_REGION.left) * scale), button.bottom);
     }
 
+    // 复用首页按钮两端的金属包边和中间的无字纹理，按各自轮廓绘制高光与触控区域。
+    private void setLobbyArtwork(ModeButton button, Bitmap home, Bitmap hero, int title) {
+        boolean random = title == R.string.lobby_random;
+        Rect source = random ? START_REGION : RANK_REGION;
+        int width = random ? source.width() : 430;
+        int height = source.height();
+        int cap = random ? 119 : 74;
+        int strip = random ? 336 : 398;
+        Bitmap texture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(texture);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        canvas.drawBitmap(home, new Rect(strip, source.top, strip + 18, source.bottom),
+                new Rect(0, 0, width, height), paint);
+        drawMetalCap(canvas, paint, home, source, cap, cap, false);
+        drawMetalCap(canvas, paint, home, source, cap, cap, true);
+
+        int bevel = random ? 78 : 65;
+        int inset = random ? 9 : 6;
+        Path border = new Path();
+        border.moveTo(0, height * .47f);
+        border.lineTo(bevel, inset);
+        border.lineTo(width - bevel, inset);
+        border.lineTo(width, height * .47f);
+        border.lineTo(width, height * .55f);
+        border.lineTo(width - bevel, height - inset);
+        border.lineTo(bevel, height - inset);
+        border.lineTo(0, height * .55f);
+        border.close();
+
+        if (random) {
+            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(136, 53, 226, 131), paint);
+            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(190, 70, 268, 137), paint);
+        } else {
+            paint.setColor(0xFFE5FAFF);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(9f);
+            canvas.drawLine(74, 84, 118, 84, paint);
+            if (title == R.string.lobby_create) {
+                canvas.drawLine(96, 62, 96, 106, paint);
+            } else {
+                canvas.drawLine(99, 65, 118, 84, paint);
+                canvas.drawLine(99, 103, 118, 84, paint);
+            }
+        }
+        paint.setFakeBoldText(true);
+        paint.setTextSkewX(-.15f);
+        paint.setTextSize(random ? 73 : 49);
+        paint.setTextScaleX(1.08f);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(Color.WHITE);
+        paint.setShadowLayer(4, 1, 5, random ? 0xFF912500 : 0xFF001D65);
+        float baseline = (height - paint.ascent() - paint.descent()) / 2f;
+        canvas.drawText(button.getResources().getString(title), random ? 430 : 237, baseline, paint);
+        button.setTouchOutline(border, width, height);
+        setButtonArtwork(button, clipArtwork(texture, new Rect(0, 0, width, height), border),
+                border, random ? GOLD_GLOW : BLUE_GLOW);
+    }
+
     private void setSplitArtwork(ModeButton button, Bitmap home, Bitmap hero, boolean rank, boolean right) {
         Rect source = rank ? RANK_REGION : START_REGION;
         Rect position = right ? RIGHT_SPLIT_REGION : LEFT_SPLIT_REGION;
@@ -305,8 +369,6 @@ final class MenuArtwork {
         int height = position.height();
         int capWidth = rank ? 84 : 128;
         int sourceCapWidth = Math.round(capWidth * source.width() / (float) START_REGION.width());
-        Rect cap = new Rect(right ? source.right - sourceCapWidth : source.left, source.top,
-                right ? source.right : source.left + sourceCapWidth, source.bottom);
         int stripLeft = rank ? 398 : source.left + 230;
         Rect strip = new Rect(stripLeft, source.top, stripLeft + (rank ? 18 : 22), source.bottom);
         Rect bounds = new Rect(0, 0, width, height);
@@ -314,20 +376,7 @@ final class MenuArtwork {
         Canvas canvas = new Canvas(texture);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         canvas.drawBitmap(home, strip, bounds, paint);
-        Rect capBounds = new Rect(right ? width - capWidth : 0, 0,
-                right ? width : capWidth, height);
-        int capLayer = canvas.saveLayer(capBounds.left, 0, capBounds.right, height, null);
-        canvas.drawBitmap(home, cap, capBounds, paint);
-        // Blend the inner edge of the original metal cap into the stretched center texture.
-        int seam = right ? capBounds.left : capBounds.right;
-        int insideCap = seam + (right ? 26 : -26);
-        paint.setShader(new LinearGradient(seam, 0, insideCap, 0,
-                Color.TRANSPARENT, Color.WHITE, Shader.TileMode.CLAMP));
-        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        canvas.drawRect(capBounds, paint);
-        canvas.restoreToCount(capLayer);
-        paint.setShader(null);
-        paint.setXfermode(null);
+        drawMetalCap(canvas, paint, home, source, sourceCapWidth, capWidth, right);
 
         // Both sides use the same crack, with a narrow gap between their edges.
         int offset = (right ? 4 : -4) - position.left;
@@ -366,6 +415,28 @@ final class MenuArtwork {
         drawSplitCrack(canvas, paint, crack, right, rank);
         button.setTouchOutline(outline, width, height);
         setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, rank ? BLUE_GLOW : GOLD_GLOW);
+    }
+
+    private static void drawMetalCap(Canvas canvas, Paint paint, Bitmap home, Rect source,
+                                     int sourceCapWidth, int capWidth, boolean right) {
+        int width = canvas.getWidth();
+        int height = canvas.getHeight();
+        Rect cap = new Rect(right ? source.right - sourceCapWidth : source.left, source.top,
+                right ? source.right : source.left + sourceCapWidth, source.bottom);
+        Rect capBounds = new Rect(right ? width - capWidth : 0, 0,
+                right ? width : capWidth, height);
+        int capLayer = canvas.saveLayer(capBounds.left, 0, capBounds.right, height, null);
+        canvas.drawBitmap(home, cap, capBounds, paint);
+        // Blend the inner edge of the original metal cap into the stretched center texture.
+        int seam = right ? capBounds.left : capBounds.right;
+        int insideCap = seam + (right ? 32 : -32);
+        paint.setShader(new LinearGradient(seam, 0, insideCap, 0,
+                Color.TRANSPARENT, Color.WHITE, Shader.TileMode.CLAMP));
+        paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        canvas.drawRect(capBounds, paint);
+        canvas.restoreToCount(capLayer);
+        paint.setShader(null);
+        paint.setXfermode(null);
     }
 
     private static void drawModePlanes(Canvas canvas, Paint paint, Bitmap hero, boolean online) {

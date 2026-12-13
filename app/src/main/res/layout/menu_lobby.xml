@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:accessibilityPaneTitle="@string/lobby_title">
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_random_match"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/lobby_random" />
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_create_room"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/lobby_create" />
+
+    <edu.hitsz.activity.ModeButton
+        android:id="@+id/button_join_room"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/lobby_join" />
+</FrameLayout>

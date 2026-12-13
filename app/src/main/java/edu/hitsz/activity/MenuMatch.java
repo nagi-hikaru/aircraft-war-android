@@ -2,11 +2,9 @@ package edu.hitsz.activity;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.util.Log;
 
 import java.util.function.Consumer;
 
-import edu.hitsz.BuildConfig;
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 import edu.hitsz.network.match.MatchClient;
@@ -26,13 +24,6 @@ final class MenuMatch {
     void start(Difficulty difficulty, String name) {
         if (matchDialog != null) return;
 
-        String url = BuildConfig.MATCH_SERVER_URL.trim();
-        if (!MatchClient.isValidUrl(url) || (!BuildConfig.DEBUG && !url.startsWith("wss://"))) {
-            Log.e("MenuMatch", "Invalid match server URL for this build");
-            showError(difficulty, name);
-            return;
-        }
-
         GameDialog dialog = GameDialog.forStatus(activity, 0, R.string.match_cancel);
         matchDialog = dialog;
         dialog.setMessage(activity.getString(R.string.match_connecting));
@@ -48,12 +39,12 @@ final class MenuMatch {
             }
 
             @Override
-            public void onMatchStarted(String opponentName) {
+            public void onMatchStarted(String opponentName, Difficulty selected) {
                 String token = waitingMatch.prepareHandoff();
                 waitingMatch = null;
                 dismissDialog();
                 launchGame.accept(new Intent(activity, GameActivity.class)
-                        .putExtra(Difficulty.EXTRA, difficulty.key)
+                        .putExtra(Difficulty.EXTRA, selected.key)
                         .putExtra(GameActivity.EXTRA_MATCH_TOKEN, token));
             }
 
@@ -63,7 +54,7 @@ final class MenuMatch {
                 showError(difficulty, name);
             }
         });
-        waitingMatch.join(url, name, difficulty.key);
+        waitingMatch.join(name, difficulty);
     }
 
     private void showError(Difficulty difficulty, String name) {

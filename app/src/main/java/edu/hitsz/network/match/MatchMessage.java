@@ -6,6 +6,15 @@ import org.json.JSONObject;
 /** 联机协议的消息名称与 JSON 编解码入口。 */
 final class MatchMessage {
     static final String JOIN = "JOIN";
+    static final String CREATE_ROOM = "CREATE_ROOM";
+    static final String JOIN_ROOM = "JOIN_ROOM";
+    static final String ROOM_CREATED = "ROOM_CREATED";
+    static final String ROOM_UPDATE = "ROOM_UPDATE";
+    static final String ROOM_CLOSED = "ROOM_CLOSED";
+    static final String START_ROOM = "START_ROOM";
+    static final String LEAVE_ROOM = "LEAVE_ROOM";
+    static final String ROOM_AWAY = "ROOM_AWAY";
+    static final String ROOM_BACK = "ROOM_BACK";
     static final String WAITING = "WAITING";
     static final String START = "START";
     static final String SCORE = "SCORE";
@@ -22,9 +31,9 @@ final class MatchMessage {
         type = fields.getString("type");
     }
 
-    static String join(String name, String difficulty) throws JSONException {
-        return new JSONObject().put("type", JOIN).put("name", name)
-                .put("difficulty", difficulty).toString();
+    static String request(String type, String name, String difficulty, String roomCode) throws JSONException {
+        return new JSONObject().put("type", type).put("name", name)
+                .put("difficulty", difficulty).put("roomCode", roomCode).toString();
     }
 
     static String score(String type, String matchId, int score) throws JSONException {
