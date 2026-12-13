@@ -1,6 +1,5 @@
 package edu.hitsz.activity;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
@@ -58,11 +57,9 @@ public class MainActivity extends ComponentActivity {
     private final ActivityResultLauncher<Intent> onlineGame = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 Intent data = result.getData();
-                if (result.getResultCode() == Activity.RESULT_OK && data != null) {
-                    if (data.getBooleanExtra(GameActivity.EXTRA_FRIEND_MATCH, false)) {
-                        showPage(LOBBY);
-                        return;
-                    }
+                if (result.getResultCode() == GameActivity.RESULT_RETURN_LOBBY) {
+                    showPage(LOBBY);
+                } else if (result.getResultCode() == GameActivity.RESULT_REMATCH && data != null) {
                     openDifficulty(GameMode.RANDOM);
                     startGame(Difficulty.fromKey(data.getStringExtra(Difficulty.EXTRA)));
                 }

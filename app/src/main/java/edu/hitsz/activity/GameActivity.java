@@ -32,6 +32,8 @@ import edu.hitsz.utils.PlayerSettings;
 
 /** 管理一局游戏的页面生命周期、音频、联机事件和结算操作。 */
 public class GameActivity extends Activity implements AircraftGame.GameEvents, MatchClient.Listener {
+    static final int RESULT_RETURN_LOBBY = RESULT_FIRST_USER;
+    static final int RESULT_REMATCH = RESULT_FIRST_USER + 1;
     static final String EXTRA_FRIEND_MATCH = "friend_match";
     static final String EXTRA_MATCH_TOKEN = "match_token";
     private static final long COUNTDOWN_SECONDS = 3;
@@ -381,26 +383,34 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private void showMatchEnd() {
         if (!visible || isFinishing() || matchDialog != null) return;
         boolean friends = getIntent().getBooleanExtra(EXTRA_FRIEND_MATCH, false);
-        matchDialog = new GameDialog(this, matchEndTitle, R.string.return_to_menu,
-                friends ? R.string.lobby_return : R.string.match_retry);
+        matchDialog = new GameDialog(this, matchEndTitle, R.string.lobby_return,
+                friends ? R.string.return_to_menu : R.string.match_retry);
         if (matchEndTitle == R.string.match_win) {
             matchDialog.setHeadingColor(R.color.match_positive_text);
         } else if (matchEndTitle == R.string.match_loss) {
             matchDialog.setHeadingColor(R.color.match_negative_text);
         }
         matchDialog.setMessage(matchEndMessage);
-        matchDialog.secondary.setOnClickListener(view -> returnToMenu());
-        matchDialog.primary.setOnClickListener(view -> {
-            setResult(RESULT_OK, new Intent().putExtra(Difficulty.EXTRA, difficulty.key)
-                    .putExtra(EXTRA_FRIEND_MATCH, friends));
-            finish();
-        });
+        matchDialog.secondary.setOnClickListener(view -> returnToLobby());
+        if (friends) {
+            matchDialog.primary.setOnClickListener(view -> returnToMenu());
+        } else {
+            matchDialog.primary.setOnClickListener(view -> {
+                setResult(RESULT_REMATCH, new Intent().putExtra(Difficulty.EXTRA, difficulty.key));
+                finish();
+            });
+        }
         if (matchEndTitle == R.string.match_win || matchEndTitle == R.string.match_loss
                 || matchEndTitle == R.string.match_draw) {
             matchDialog.showCloudUpload(view -> uploadScore(matchDialog));
         }
         matchDialog.setOnCancelListener(dialog -> finish());
         matchDialog.show();
+    }
+
+    private void returnToLobby() {
+        setResult(RESULT_RETURN_LOBBY);
+        finish();
     }
 
     private void closeMatch() {
