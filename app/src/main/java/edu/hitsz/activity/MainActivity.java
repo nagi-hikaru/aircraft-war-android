@@ -30,9 +30,12 @@ public class MainActivity extends ComponentActivity {
     private static final int HOME = 0;
     private static final int DIFFICULTY = 1;
     private static final int RANK = 2;
+    private static final int SETTINGS = 3;
     private static final int SAVED_MODE_PAGE = 1;
     private static final int SAVED_DIFFICULTY_PAGE = 2;
     private static final int SAVED_RANK_PAGE = 3;
+    private static final int SAVED_SETTINGS_PAGE = 4;
+    private static final String SETTINGS_SECTION = "settings_section";
     private static final String MENU_PAGE = "menu_page";
     private static final String ONLINE_MODE = "online_mode";
     private static final String MODE_EXPANDED = "mode_expanded";
@@ -43,6 +46,7 @@ public class MainActivity extends ComponentActivity {
     private final OnBackPressedCallback menuBack = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
+            if (pages.getDisplayedChild() == SETTINGS && settings.goBack()) return;
             showPage(HOME);
         }
     };
@@ -72,6 +76,7 @@ public class MainActivity extends ComponentActivity {
     private GameDialog menuDialog;
     private MenuMatch matching;
     private MenuRank ranking;
+    private MenuSettings settings;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,7 +112,8 @@ public class MainActivity extends ComponentActivity {
             GameAudioSettings.setEnabled(this, !GameAudioSettings.isEnabled(this));
             MenuArtwork.refreshAudioButton(audioButton);
         });
-        findViewById(R.id.button_home_settings).setOnClickListener(view -> showPlayerSettings());
+        settings = new MenuSettings(findViewById(R.id.menu_settings), this::editPlayerName);
+        findViewById(R.id.button_home_settings).setOnClickListener(view -> showPage(SETTINGS));
         startButton.setOnClickListener(view -> openGameModes());
         rankButton.setOnClickListener(view -> setHomeSplit(HomeSplit.RANK, true));
         localRankButton.setOnClickListener(view -> openRank(Difficulty.EASY, null, false));
@@ -130,6 +136,9 @@ public class MainActivity extends ComponentActivity {
                         savedInstanceState.getBoolean(EXTRA_RANK_CLOUD));
             } else if (savedPage == SAVED_DIFFICULTY_PAGE) {
                 showPage(DIFFICULTY);
+            } else if (savedPage == SAVED_SETTINGS_PAGE) {
+                showPage(SETTINGS);
+                settings.showSection(savedInstanceState.getInt(SETTINGS_SECTION));
             } else {
                 showPage(HOME);
                 // 重建时仍停留在首页，恢复当时展开的按钮。
@@ -154,6 +163,9 @@ public class MainActivity extends ComponentActivity {
             outState.putBoolean(EXTRA_RANK_CLOUD, ranking.isCloud());
         } else if (page == DIFFICULTY) {
             outState.putInt(MENU_PAGE, SAVED_DIFFICULTY_PAGE);
+        } else if (page == SETTINGS) {
+            outState.putInt(MENU_PAGE, SAVED_SETTINGS_PAGE);
+            outState.putInt(SETTINGS_SECTION, settings.getSection());
         } else {
             outState.putBoolean(MODE_EXPANDED, homeSplit == HomeSplit.GAME);
             outState.putBoolean(RANK_EXPANDED, homeSplit == HomeSplit.RANK);
@@ -199,6 +211,7 @@ public class MainActivity extends ComponentActivity {
     private void showPage(int page) {
         // 离开排行榜时取消其异步查询。页面切换只替换内容区。
         if (pages.getDisplayedChild() == RANK && page != RANK) ranking.hide();
+        if (page == SETTINGS) settings.showMenu();
         pages.setDisplayedChild(page);
         audioButton.setVisibility(page == RANK ? View.GONE : View.VISIBLE);
         artwork.setButtonGlowEnabled(page != RANK);
@@ -244,7 +257,7 @@ public class MainActivity extends ComponentActivity {
         dialog.setMessage(getString(R.string.player_name_required));
         dialog.primary.setOnClickListener(view -> {
             dialog.dismiss();
-            showPlayerSettings();
+            showPage(SETTINGS);
         });
         showMenuDialog(dialog);
     }
@@ -308,9 +321,8 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
-    private void showPlayerSettings() {
-        collapseHomeSplit();
-        GameDialog dialog = new GameDialog(this, R.string.home_settings,
+    private void editPlayerName() {
+        GameDialog dialog = new GameDialog(this, R.string.player_name,
                 R.string.dialog_cancel, R.string.dialog_save);
         EditText input = dialog.showPlayerNameInput();
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)});
@@ -323,6 +335,7 @@ public class MainActivity extends ComponentActivity {
                 return;
             }
             PlayerSettings.setName(this, name);
+            settings.refreshName();
             dialog.dismiss();
         });
         showMenuDialog(dialog);

@@ -19,8 +19,9 @@ public final class MyMediaPlayer {
     public MyMediaPlayer(Context context, Difficulty difficulty) {
         int normalTrack = backgroundForDifficulty(difficulty);
         normalTrackName = context.getResources().getResourceEntryName(normalTrack);
-        normalPlayer = createLoop(context, normalTrack);
-        bossPlayer = createLoop(context, R.raw.bgm_boss);
+        float volume = GameAudioSettings.playbackVolume(context, GameAudioSettings.Volume.MUSIC);
+        normalPlayer = createLoop(context, normalTrack, volume);
+        bossPlayer = createLoop(context, R.raw.bgm_boss, volume);
     }
 
     private static int backgroundForDifficulty(Difficulty difficulty) {
@@ -67,9 +68,12 @@ public final class MyMediaPlayer {
         }
     }
 
-    private static MediaPlayer createLoop(Context context, int resource) {
+    private static MediaPlayer createLoop(Context context, int resource, float volume) {
         MediaPlayer player = MediaPlayer.create(context, resource);
-        if (player != null) player.setLooping(true);
+        if (player != null) {
+            player.setLooping(true);
+            player.setVolume(volume, volume);
+        }
         return player;
     }
 }

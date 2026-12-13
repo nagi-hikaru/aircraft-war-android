@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/menu_settings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="56dp"
+    android:scrollbars="none">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/settings_panel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="16dp"
+            app:layout_constraintWidth_max="420dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="60dp"
+                android:gravity="center">
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/settings_wing" />
+
+                <TextView
+                    android:id="@+id/settings_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="14dp"
+                    android:accessibilityHeading="true"
+                    android:letterSpacing="0.08"
+                    android:textColor="#F2FBFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:scaleX="-1"
+                    android:src="@drawable/settings_wing" />
+            </LinearLayout>
+
+            <View
+                style="@style/SettingsDivider"
+                android:background="@drawable/settings_title_line" />
+
+            <ViewFlipper
+                android:id="@+id/settings_sections"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:measureAllChildren="false">
+
+                <LinearLayout style="@style/SettingsSection">
+
+                    <LinearLayout
+                        android:id="@+id/settings_username"
+                        style="@style/SettingsRow">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:drawableStart="@drawable/ic_settings_user"
+                            android:text="@string/player_name" />
+
+                        <TextView
+                            android:id="@+id/settings_player_name"
+                            style="@style/SettingsLink" />
+                    </LinearLayout>
+
+                    <View style="@style/SettingsDivider" />
+
+                    <LinearLayout
+                        android:id="@+id/settings_audio"
+                        style="@style/SettingsRow">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:drawableStart="@drawable/ic_game_volume_on"
+                            android:text="@string/settings_audio" />
+
+                        <TextView
+                            style="@style/SettingsLink" />
+                    </LinearLayout>
+
+                    <View style="@style/SettingsDivider" />
+
+                    <LinearLayout
+                        android:id="@+id/settings_about"
+                        style="@style/SettingsRow">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:drawableStart="@drawable/ic_settings_info"
+                            android:text="@string/settings_about" />
+
+                        <TextView
+                            style="@style/SettingsLink" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout style="@style/SettingsDetails">
+
+                    <LinearLayout style="@style/SettingsPair">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:labelFor="@+id/volume_master"
+                            android:text="@string/volume_master" />
+
+                        <TextView
+                            android:id="@+id/master_percent"
+                            style="@style/SettingsValue" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@id/volume_master"
+                        style="@style/SettingsSlider" />
+
+                    <LinearLayout style="@style/SettingsPair">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:labelFor="@+id/volume_music"
+                            android:text="@string/volume_music" />
+
+                        <TextView
+                            android:id="@+id/music_percent"
+                            style="@style/SettingsValue" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@id/volume_music"
+                        style="@style/SettingsSlider" />
+
+                    <LinearLayout style="@style/SettingsPair">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:labelFor="@+id/volume_effects"
+                            android:text="@string/volume_effects" />
+
+                        <TextView
+                            android:id="@+id/effects_percent"
+                            style="@style/SettingsValue" />
+                    </LinearLayout>
+
+                    <SeekBar
+                        android:id="@id/volume_effects"
+                        style="@style/SettingsSlider" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/SettingsDetails"
+                    android:gravity="center_horizontal">
+
+                    <ImageView
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:importantForAccessibility="no"
+                        android:src="@mipmap/ic_launcher" />
+
+                    <TextView
+                        style="@style/SettingsLabel"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="20dp"
+                        android:text="@string/home_title"
+                        android:textSize="22sp" />
+
+                    <LinearLayout style="@style/SettingsPair">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:text="@string/about_version" />
+
+                        <TextView
+                            android:id="@+id/about_version"
+                            style="@style/SettingsValue" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        style="@style/SettingsPair"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="8dp">
+
+                        <TextView
+                            style="@style/SettingsLabel"
+                            android:text="@string/about_developer" />
+
+                        <TextView
+                            style="@style/SettingsValue"
+                            android:text="@string/developer_name" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ViewFlipper>
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>

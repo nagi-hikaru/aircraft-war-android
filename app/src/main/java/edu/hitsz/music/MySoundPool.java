@@ -13,6 +13,7 @@ import edu.hitsz.R;
 /** 在主线程控制一局游戏的短音效播放。 */
 public final class MySoundPool {
     private final SoundPool pool;
+    private final float volume;
     private final Set<Integer> loaded = new HashSet<>();
     private final int hitId;
     private final int supplyId;
@@ -20,6 +21,7 @@ public final class MySoundPool {
     private final int gameOverId;
 
     public MySoundPool(Context context) {
+        volume = GameAudioSettings.playbackVolume(context, GameAudioSettings.Volume.EFFECTS);
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -59,7 +61,7 @@ public final class MySoundPool {
     }
 
     private void play(int sampleId, String effect) {
-        if (loaded.contains(sampleId) && pool.play(sampleId, 1f, 1f, 1, 0, 1f) != 0) {
+        if (volume > 0f && loaded.contains(sampleId) && pool.play(sampleId, volume, volume, 1, 0, 1f) != 0) {
             Log.d("AircraftWar", "SFX: " + effect);
         }
     }

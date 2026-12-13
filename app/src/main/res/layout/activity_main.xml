@@ -35,6 +35,8 @@
             <include layout="@layout/menu_difficulty" />
 
             <include layout="@layout/menu_rank" />
+
+            <include layout="@layout/menu_settings" />
         </ViewFlipper>
 
         <ImageButton

@@ -3,6 +3,16 @@
     <string name="home_title">飞机大战</string>
     <string name="home_start">开始游戏</string>
     <string name="home_settings">设置</string>
+    <string name="settings_no_name" translatable="false">&lt;null&gt;</string>
+    <string name="settings_audio">声音</string>
+    <string name="settings_about">关于</string>
+    <string name="volume_master">总音量</string>
+    <string name="volume_music">背景音量</string>
+    <string name="volume_effects">特效音量</string>
+    <string name="volume_percent">%1$d%%</string>
+    <string name="about_version">版本号</string>
+    <string name="about_developer">开发者</string>
+    <string name="developer_name" translatable="false">sleepyHajimi</string>
     <string name="player_name">用户名</string>
     <string name="player_name_required">用户名不能为空</string>
     <string name="player_open_settings">去设置</string>
