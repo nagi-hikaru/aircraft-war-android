@@ -19,8 +19,8 @@ import java.util.UUID;
 
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
-import edu.hitsz.music.MyMediaPlayer;
-import edu.hitsz.music.MySoundPool;
+// 将本局的音乐与音效交给同一个音频线程。
+import edu.hitsz.music.AudioManager;
 import edu.hitsz.network.match.MatchClient;
 import edu.hitsz.network.rank.CloudRankClient;
 import edu.hitsz.rank.Rank;
@@ -42,8 +42,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable countdownTick = this::showCountdownTick;
     private final String rankId = UUID.randomUUID().toString();
-    private MyMediaPlayer music;
-    private MySoundPool effects;
+    // 在注册游戏回调前创建，页面销毁后仍可安全忽略迟到的事件。
+    private AudioManager audio;
     private AircraftGame game;
     private ImageButton audioButton;
     private ImageButton pauseButton;
@@ -85,8 +85,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         friends = getIntent().getBooleanExtra(EXTRA_FRIEND_MATCH, false);
         if (online) matchClient = MatchClient.takeHandoff(getIntent().getStringExtra(EXTRA_MATCH_TOKEN));
         audioEnabled = GameAudioSettings.isEnabled(this);
-        music = new MyMediaPlayer(this, difficulty);
-        effects = new MySoundPool(this);
+        // 将音频初始化排到独立线程，主线程继续创建游戏视图。
+        audio = new AudioManager(this, difficulty, audioEnabled);
         game = new AircraftGame(this, difficulty, this);
         game.setPaused(true);
         gameContainer.addView(game, new FrameLayout.LayoutParams(
@@ -114,8 +114,10 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         audioButton.setOnClickListener(view -> {
             audioEnabled = !audioEnabled;
             GameAudioSettings.setEnabled(this, audioEnabled);
+            // 静音不影响逻辑线程、暂停状态和倒计时。
+            audio.setEnabled(audioEnabled);
+            // 同步页面上的声音图标。
             updateControls();
-            updatePlayback();
         });
         pauseButton.setOnClickListener(view -> togglePause());
         updateControls();
@@ -229,12 +231,9 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         boolean playing = canPlayGame();
         game.setPaused(!playing);
         game.updateEdgeGestureExclusion();
-        if (audioEnabled && playing) {
-            music.resume();
-        } else {
-            music.pause();
-            effects.pause();
-        }
+        // 页面只传游戏是否在运行，静音状态由音频线程独立维护。
+        if (playing) audio.resume();
+        else audio.pause();
     }
 
     @Override
@@ -258,37 +257,28 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
         closeMatch();
         dismissMatchDialog();
         mainHandler.removeCallbacksAndMessages(null);
-        if (music != null) {
-            music.release();
-            music = null;
-        }
-        if (effects != null) {
-            effects.release();
-            effects = null;
-        }
+        // 关闭音频队列，由创建播放器的线程释放本局资源。
+        audio.release();
         if (resultDialog != null) resultDialog.dismiss();
         super.onDestroy();
     }
 
     @Override
     public void onBossChanged(boolean active) {
-        mainHandler.post(() -> {
-            if (music != null && finalScore == null) music.setBossActive(active);
-        });
+        // 从逻辑线程直接投递选曲事件，不读取主线程的页面字段。
+        audio.setBossActive(active);
     }
 
     @Override
     public void onBulletHit() {
-        mainHandler.post(() -> {
-            if (audioEnabled && canPlayGame() && effects != null) effects.playHit();
-        });
+        // 密集命中直接交给音频线程，避免主线程逐条转发。
+        audio.playHit();
     }
 
     @Override
     public void onSupplyCollected(boolean bomb) {
-        mainHandler.post(() -> {
-            if (audioEnabled && canPlayGame() && effects != null) effects.playSupply(bomb);
-        });
+        // 只传递道具类型，音频线程按播放状态决定是否响应。
+        audio.playSupply(bomb);
     }
 
     @Override
@@ -314,7 +304,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
                 // 阵亡后保持 WebSocket 连接，继续接收对手比分和服务端结算。
                 matchClient.sendDeath(score);
                 if (matchClient != null) {
-                    if (audioEnabled && effects != null) effects.playGameOver();
+                    // 联机阵亡后仍等待对手，只在前台播放本方的结束提示。
+                    if (visible) audio.playGameOver();
                     showWaitingForOpponent(score);
                 }
             }
@@ -473,7 +464,8 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     private void showResult() {
         if (!visible || isFinishing() || resultDialog != null) return;
-        if (audioEnabled && effects != null) effects.playGameOver();
+        // 弹窗已确认可见，结束提示音排在暂停命令之后。
+        audio.playGameOver();
         resultDialog = GameDialog.forResult(this, view -> {
             resultDialog.dismiss();
             recreate();
