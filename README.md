@@ -114,3 +114,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Set-Location server
 go build ./...
 ```
+
+## 开源协议
+
+本项目的原创代码和文档采用 [MIT 许可证](LICENSE)。课程提供的基础代码、第三方依赖及第三方素材遵循各自的授权条款。
