@@ -53,7 +53,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
     private static final int CHARGE_CAPACITY = 100;
     private static final int CHARGE_SHIELD_DURATION_FRAMES = 100;
 
-    /** 游戏线程发出的音效、比分和结算事件。页面可将回调转交主线程处理。 */
+    /** 逻辑线程发出音效、比分和结算事件。涉及界面更新时，由接收方切回主线程。 */
     public interface GameEvents {
         void onBossChanged(boolean active);
         void onBulletHit();
@@ -170,7 +170,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
 
         int bandHeight = Math.min(height, Math.round(
                 EDGE_EXCLUSION_HEIGHT_DP * getResources().getDisplayMetrics().density));
-        // Follow the player's drag. Leave the rest of both edges available to Android.
+        // 仅在手指所在高度附近排除系统手势，保留两侧其余区域的返回操作。
         float centerY = Float.isNaN(lastTouchHeightFraction)
                 ? height - Playfield.pixelScaleFor(width, height) * heroImage.getHeight()
                 : lastTouchHeightFraction * height;
@@ -193,6 +193,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         int action = event.getActionMasked();
         switch (action) {
             case MotionEvent.ACTION_DOWN:
+                // 多指触控时索引可能变化，用首次按下的指针 ID 跟踪本次拖拽。
                 dragPointerId = event.getPointerId(0);
                 lastDragX = event.getX();
                 lastDragY = event.getY();
@@ -558,6 +559,7 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
             int index = startIndex;
             for (int i = 0; i < objects.size(); i++, index++) {
                 AbstractFlyingObject object = objects.get(i);
+                // 飞行物快照保存贴图引用，避免每帧复制位图像素。
                 sprites[index] = object.getImage();
                 int geometry = index * SPRITE_COMPONENTS;
                 spriteGeometry[geometry] = object.getLocationX();

@@ -39,7 +39,7 @@ public abstract class BaseGame<RenderState> extends SurfaceView
         }
 
         static float pixelScaleFor(int width, int height) {
-            // 取较短的缩放比例，使宽屏和窄屏上的素材与移动速度按同一比例换算。
+            // 用较小的比例等比缩放素材。子弹的飞行速度另按画布高度换算。
             return Math.min(width / REFERENCE_ART_WIDTH, height / REFERENCE_ART_HEIGHT);
         }
     }
@@ -59,6 +59,7 @@ public abstract class BaseGame<RenderState> extends SurfaceView
     private final RectF spriteBounds = new RectF();
     private volatile Playfield playfield;
     private Playfield appliedPlayfield;
+    // 将画布尺寸与同一逻辑步的状态一起发布，绘制线程只需读取最新快照。
     private volatile Frame<RenderState> latestFrame;
     private volatile boolean running;
     private volatile long resumedAtMs = SystemClock.uptimeMillis();
@@ -91,7 +92,7 @@ public abstract class BaseGame<RenderState> extends SurfaceView
         if (logicThread == null) return;
         logicThread.interrupt();
         renderThread.interrupt();
-        // 工作线程结束后再释放 Surface，以免旧快照或绘制任务跨越生命周期。
+        // 等待两个线程退出，防止 Surface 销毁后仍有旧线程绘制。
         boolean interrupted = false;
         while (logicThread.isAlive() || renderThread.isAlive()) {
             try {
@@ -121,6 +122,7 @@ public abstract class BaseGame<RenderState> extends SurfaceView
             boolean frameChanged = frame != previousFrame;
             boolean updated = false;
 
+            // 暂停和画布重建期间不累计待补算的逻辑步。
             if (frame == null || resumeTime == PAUSED || frameChanged) {
                 nextUpdateAt = now + UPDATE_INTERVAL_MS;
             } else if (resumeTime != previousResumeTime) {
@@ -131,12 +133,13 @@ public abstract class BaseGame<RenderState> extends SurfaceView
 
             if (frame != null) {
                 if (frameChanged) applyPlayfield(frame);
-                // 按真实时间补算通常的调度延迟，限制一次停顿后的追赶量。
+                // 短暂延迟时补算逻辑步，长时间停顿后丢弃过期的步数，避免持续追赶。
                 long earliestUpdateAt = now - (MAX_UPDATES_PER_CYCLE - 1) * UPDATE_INTERVAL_MS;
                 nextUpdateAt = Math.max(nextUpdateAt, earliestUpdateAt);
                 while (running && resumedAtMs == resumeTime && resumeTime != PAUSED
                         && playfield == frame && nextUpdateAt <= now) {
                     updateGame(frame);
+                    // 以计划时刻为基准递增，避免逻辑计算耗时逐步累积。
                     nextUpdateAt += UPDATE_INTERVAL_MS;
                     updated = true;
                 }

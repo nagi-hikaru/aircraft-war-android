@@ -19,7 +19,6 @@ import java.util.UUID;
 
 import edu.hitsz.R;
 import edu.hitsz.music.GameAudioSettings;
-// 将本局的音乐与音效交给同一个音频线程。
 import edu.hitsz.music.AudioManager;
 import edu.hitsz.network.match.MatchClient;
 import edu.hitsz.network.rank.CloudRankClient;
@@ -116,7 +115,6 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
             GameAudioSettings.setEnabled(this, audioEnabled);
             // 静音不影响逻辑线程、暂停状态和倒计时。
             audio.setEnabled(audioEnabled);
-            // 同步页面上的声音图标。
             updateControls();
         });
         pauseButton.setOnClickListener(view -> togglePause());
@@ -277,7 +275,6 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
 
     @Override
     public void onSupplyCollected(boolean bomb) {
-        // 只传递道具类型，音频线程按播放状态决定是否响应。
         audio.playSupply(bomb);
     }
 
@@ -292,6 +289,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     @Override
     public void onGameOver(int score) {
         mainHandler.post(() -> {
+            // 结束事件从逻辑线程投递，回调执行时页面可能已经退出或结算。
             if (isFinishing() || isDestroyed() || finalScore != null) return;
             finalScore = score;
             finishedAt = System.currentTimeMillis();
@@ -316,7 +314,7 @@ public class GameActivity extends Activity implements AircraftGame.GameEvents, M
     public void onMatchStarted(String name, Difficulty selected) {
         if (isFinishing()) return;
         if (matchEndTitle != 0) {
-            // 用原连接重建游戏页，重置本局的计分、游戏对象、音效和倒计时。
+            // 再战时将连接交给新页面，清空旧引用以免 onDestroy() 关闭同一连接。
             getIntent().putExtra(EXTRA_MATCH_TOKEN, matchClient.prepareHandoff());
             matchClient = null;
             dismissMatchDialog();

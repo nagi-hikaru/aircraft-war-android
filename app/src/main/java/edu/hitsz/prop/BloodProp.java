@@ -12,9 +12,6 @@ public class BloodProp extends AbstractProp {
         super(locationX, locationY, speedX, speedY);
     }
 
-    /**
-     * 激活道具效果，增加英雄飞机的生命值
-     */
     @Override
     public void activate() {
         HeroAircraft.getInstance().increaseHp(INCREASE_HP);

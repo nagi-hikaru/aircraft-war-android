@@ -25,7 +25,7 @@ public final class MenuFighterView extends View {
     private static final float PLUME_HEIGHT = 415f;
     private static final int PLUME_TOP_PADDING = 54;
     private static final RectF FIGHTER_BOUNDS = new RectF(18f, 1067f, 923f, 1344f);
-    // Outline of the original foreground fighter in backdrop coordinates.
+    // 轮廓点使用背景原图的坐标，便于单独绘制悬浮战机。
     private static final int[] FIGHTER_OUTLINE = {
             473, 1069, 486, 1071, 496, 1080, 503, 1094, 510, 1115, 537, 1135,
             564, 1153, 558, 1106, 557, 1090, 565, 1094, 574, 1105, 601, 1142,

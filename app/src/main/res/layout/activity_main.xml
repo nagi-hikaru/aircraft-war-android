@@ -25,6 +25,7 @@
             android:importantForAccessibility="no"
             android:visibility="invisible" />
 
+        <!-- 只切换菜单内容，背景和悬浮战机在页面之间共用。 -->
         <ViewFlipper
             android:id="@+id/menu_pages"
             android:layout_width="match_parent"

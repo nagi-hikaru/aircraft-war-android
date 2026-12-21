@@ -9,8 +9,5 @@ public abstract class AbstractProp extends AbstractFlyingObject {
         super(locationX, locationY, speedX, speedY);
     }
 
-    /**
-     * 激活道具效果。
-     */
     public abstract void activate();
 }

@@ -39,6 +39,7 @@ func Load(path string) (*Config, error) {
 	settings.SetDefault("mysql.password", "")
 	settings.SetDefault("mysql.database", "aircraft")
 	settings.SetEnvPrefix("AIRCRAFT")
+	// 将嵌套配置键映射到环境变量，例如 mysql.password 对应 AIRCRAFT_MYSQL_PASSWORD。
 	settings.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	settings.AutomaticEnv()
 

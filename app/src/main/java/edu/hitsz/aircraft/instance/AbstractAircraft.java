@@ -7,7 +7,8 @@ import edu.hitsz.aircraft.shootmode.ShootMode;
 import java.util.List;
 
 /**
- * 所有种类飞机的抽象父类
+ * 管理飞机的生命值，并将射击行为委托给当前射击策略。
+ *
  * @author hitsz
  */
 public abstract class AbstractAircraft extends AbstractFlyingObject {
@@ -17,7 +18,6 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
     protected int power;
     protected int direction;
 
-    //最大生命值
     protected int maxHp;
     protected int hp;
 
@@ -30,16 +30,10 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
         this.power = power;
         this.direction = direction;
     }
-    
-    /**
-     * 减少飞机生命值
-     * 当受到伤害时调用此方法减少生命值，如果生命值降至0或以下，则将生命值设为0并使飞机消失
-     *
-     * @param decrease 要减少的生命值数量
-     */
+
+    /** 生命值降至零时标记飞机失效，子类可在 vanish() 中注销观察者。 */
     public void decreaseHp(int decrease){
         hp -= decrease;
-        // 如果生命值降至0或以下，使飞机消失
         if(hp <= 0){
             hp=0;
             vanish();
@@ -60,15 +54,8 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
         return direction;
     }
 
-    /**
-     * 飞机射击方法
-     * @return
-     *  可射击对象需实现，返回子弹列表
-     *  非可射击对象空实现，返回空列表
-     */
     public List<BaseBullet> shoot() {
         return shootMode.shoot();
     }
 }
-
 

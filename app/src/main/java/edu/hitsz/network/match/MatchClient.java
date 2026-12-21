@@ -239,6 +239,7 @@ public final class MatchClient implements AutoCloseable {
                 case MatchMessage.SCORE:
                 case MatchMessage.DEAD:
                     if (matches(fields) && opponentId.equals(fields.getString("playerId"))) {
+                        // SCORE 和 DEAD 都携带累计分数，重复收到相同分数时直接覆盖。
                         opponentScore = fields.getInt("score");
                         opponentDead |= MatchMessage.DEAD.equals(message.type);
                         if (listener != null) listener.onOpponentScore(opponentScore, opponentDead);

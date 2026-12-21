@@ -1,12 +1,10 @@
-# 服务器 IP 地址
+# 监听所有网络接口，客户端连接时应使用实际可达的主机地址。
 host: "0.0.0.0"
 
-# 联机服务 socket 端口
+# 对战使用 WebSocket，云排行榜使用 HTTP。
 match_port: 8888
-# 云排行榜服务 http 端口
 rank_port: 8080
 
-# 日志等级
 log_level: debug
 
 # 密码通过 AIRCRAFT_MYSQL_PASSWORD 提供。

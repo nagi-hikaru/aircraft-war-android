@@ -35,7 +35,7 @@ final class MenuEdgeGlow extends Drawable {
         phase = (button.getId() & 31) * .618034f;
         strokeScale = Math.min(width, height) / 185f;
 
-        // Trace just inside the cutout, over the metallic rim in the original artwork.
+        // 沿轮廓内侧绘制高光，使其贴合原图的金属边框。
         Path rim = new Path(outline);
         Matrix inset = new Matrix();
         inset.setScale(.984f, .925f, width / 2f, height / 2f);

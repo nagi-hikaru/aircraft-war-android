@@ -10,7 +10,7 @@ import java.util.Set;
 
 import edu.hitsz.R;
 
-/** 在本局音频线程控制一局游戏的短音效播放。 */
+/** 在音频线程加载并播放本局的短音效。 */
 public final class MySoundPool {
     private final SoundPool pool;
     private final float volume;

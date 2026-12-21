@@ -32,7 +32,7 @@ final class RankDbHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if ((oldVersion == 1 || oldVersion == 2) && newVersion == 3) {
-            // Rebuild the development leaderboard with one entry per player and difficulty.
+            // 开发版升级时丢弃旧成绩，重建带有难度和用户名联合唯一索引的榜单。
             db.execSQL("DROP TABLE " + TABLE);
             onCreate(db);
             return;

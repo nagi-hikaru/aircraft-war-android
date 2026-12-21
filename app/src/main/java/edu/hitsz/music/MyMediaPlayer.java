@@ -7,7 +7,7 @@ import android.util.Log;
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
 
-/** 在本局音频线程管理一局游戏的普通关卡与 Boss 循环音乐。 */
+/** 在音频线程切换关卡与 Boss 的循环音乐。 */
 public final class MyMediaPlayer {
     private final MediaPlayer normalPlayer;
     private final MediaPlayer bossPlayer;

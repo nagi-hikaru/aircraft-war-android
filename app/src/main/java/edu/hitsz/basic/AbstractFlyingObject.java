@@ -7,16 +7,17 @@ import android.graphics.Bitmap;
 import java.util.Timer;
 
 /**
- * 可飞行对象的基类
+ * 统一管理飞机、子弹和道具的移动、碰撞与失效状态。
+ *
  * @author hitsz
  */
 public abstract class AbstractFlyingObject {
 
-    // 图片中心在游戏画布上的像素位置
+    // 坐标表示贴图中心在画布上的位置，单位为像素。
     protected float locationX;
     protected float locationY;
 
-    // 基础速度用于难度配置和弹道计算，每帧按屏幕比例换算为像素位移。
+    // 每个逻辑步将基础速度按移动比例换算为像素位移。
     protected int speedX;
     protected int speedY;
     private float pixelScale = 1f;
@@ -24,7 +25,6 @@ public abstract class AbstractFlyingObject {
     // 第一次读取时通过 ImageManager 取出共享贴图。
     protected Bitmap image = null;
 
-    // 无效对象在当帧结算结束后由游戏循环移除。
     protected boolean isValid = true;
 
     // 子类用于在冻结或减速结束后恢复速度。
@@ -38,10 +38,7 @@ public abstract class AbstractFlyingObject {
         this.freezeTimer = null;
     }
 
-    /**
-     * 可飞行对象根据速度移动
-     * 若飞行对象触碰到横向边界，横向速度反向
-     */
+    /** 按基础速度移动，碰到左右边界时反向，越过底边时失效。 */
     public void forward(float fieldWidth, float fieldHeight) {
         advancePosition(pixelScale);
         if (locationX <= 0) {
@@ -61,23 +58,8 @@ public abstract class AbstractFlyingObject {
         locationY += speedY * movementScale;
     }
 
-    /**
-     * 碰撞检测，当对方坐标进入我方范围，判定我方击中<br>
-     * 对方与我方覆盖区域有交叉即判定撞击。
-     *  <br>
-     * 非飞机对象区域：
-     *  横向，[x - width/2, x + width/2]
-     *  纵向，[y - height/2, y + height/2]
-     *  <br>
-     * 飞机对象区域：
-     *  横向，[x - width/2, x + width/2]
-     *  纵向，[y - height/4, y + height/4]
-     *
-     * @param flyingObject 撞击对方
-     * @return true: 我方被击中; false 我方未被击中
-     */
+    /** 按中心点和缩放后的矩形判定碰撞。飞机只取贴图中间一半的高度，边缘相切不算碰撞。 */
     public boolean crash(AbstractFlyingObject flyingObject) {
-        // 飞机沿纵向使用一半的贴图高度作为碰撞区域。
         int factor = this instanceof AbstractAircraft ? 2 : 1;
         int fFactor = flyingObject instanceof AbstractAircraft ? 2 : 1;
 
@@ -136,7 +118,6 @@ public abstract class AbstractFlyingObject {
     public float getHeight() {
         return getImage().getHeight() * pixelScale;
     }
-
 
     /** 标记对象失效，等待游戏循环统一回收。 */
     public void vanish() {

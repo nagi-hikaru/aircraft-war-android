@@ -26,6 +26,7 @@ import java.util.List;
 
 import edu.hitsz.R;
 
+/** 绑定榜单条目，前三名使用奖牌，其余名次显示数字。 */
 public final class RankAdapter extends BaseAdapter {
     private final LayoutInflater inflater;
     private final List<Rank> rows = new ArrayList<>();
@@ -99,7 +100,7 @@ public final class RankAdapter extends BaseAdapter {
     private static Bitmap loadMedal(Context context, int resourceId) {
         Bitmap source = BitmapFactory.decodeResource(context.getResources(), resourceId);
         Bitmap medal = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
-        // Keep the original artwork inside the medal's silhouette, including its wings.
+        // 按奖牌轮廓裁剪原图，保留两侧的翼尖。
         Path outline = new Path();
         outline.moveTo(3, 23);
         int[] points = {

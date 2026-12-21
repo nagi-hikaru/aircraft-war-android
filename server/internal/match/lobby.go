@@ -27,6 +27,7 @@ type lobbyMessage struct {
 	GuestAway  bool   `json:"guestAway,omitempty"`
 }
 
+// generateRoomCode 在持锁时尝试分配未占用的房间码，重试耗尽后返回空字符串。
 func (rooms *matchmaker) generateRoomCode() string {
 	for attempt := 0; attempt < 32; attempt++ {
 		number, err := rand.Int(rand.Reader, big.NewInt(1000000))

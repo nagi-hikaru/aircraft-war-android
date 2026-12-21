@@ -208,7 +208,7 @@ final class MenuArtwork {
         Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         canvas.drawBitmap(clean, null, bounds, paint);
 
-        // Keep the original upper scene and feather into the clean plate above the fighter.
+        // 保留顶部原画，在机身上方逐渐切换到无战机的底图。
         Rect upperScene = new Rect(0, 0, bounds.right, 980);
         Rect transition = new Rect(0, upperScene.bottom, bounds.right, 1060);
         canvas.drawBitmap(original, upperScene, upperScene, paint);
@@ -249,7 +249,7 @@ final class MenuArtwork {
         Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         canvas.drawBitmap(source, LOGO_REGION, bounds, paint);
 
-        // Feather the original logo artwork into the common backdrop at the crop edges.
+        // 裁切边缘逐渐透明，避免标题与共用背景之间出现接缝。
         int[] colors = {Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT};
         paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         paint.setShader(new LinearGradient(0, 0, width, 0, colors,
@@ -378,7 +378,7 @@ final class MenuArtwork {
         canvas.drawBitmap(home, strip, bounds, paint);
         drawMetalCap(canvas, paint, home, source, sourceCapWidth, capWidth, right);
 
-        // Both sides use the same crack, with a narrow gap between their edges.
+        // 左右按钮共用同一条裂缝轮廓，仅留出窄缝。
         int offset = (right ? 4 : -4) - position.left;
         Path crack = new Path();
         crack.moveTo(SPLIT_CRACK[0] + offset, SPLIT_CRACK[1]);
@@ -427,7 +427,7 @@ final class MenuArtwork {
                 right ? width : capWidth, height);
         int capLayer = canvas.saveLayer(capBounds.left, 0, capBounds.right, height, null);
         canvas.drawBitmap(home, cap, capBounds, paint);
-        // Blend the inner edge of the original metal cap into the stretched center texture.
+        // 将两端金属边框与拉伸后的中间纹理渐变拼接。
         int seam = right ? capBounds.left : capBounds.right;
         int insideCap = seam + (right ? 32 : -32);
         paint.setShader(new LinearGradient(seam, 0, insideCap, 0,

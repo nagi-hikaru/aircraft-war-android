@@ -11,7 +11,6 @@ public class BombProp extends SubjectProp {
         super(locationX, locationY, speedX, speedY);
     }
 
-    /** 逐个触发已注册飞行物的炸弹反应。 */
     @Override
     public void notifyObservers() {
         // 爆炸可能移除观察者，遍历快照以保持迭代有效。

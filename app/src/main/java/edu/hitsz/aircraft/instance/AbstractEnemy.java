@@ -7,6 +7,7 @@ import edu.hitsz.prop.SubjectProp;
 
 import java.util.List;
 
+/** 敌机的击杀分数和护盾充能值分别计算。 */
 public abstract class AbstractEnemy extends AbstractAircraft {
 
     protected int score;
@@ -23,22 +24,11 @@ public abstract class AbstractEnemy extends AbstractAircraft {
 
     public abstract int getChargeReward();
 
-    /**
-     * 通过道具工厂生成该敌机被击败后掉落的道具列表
-     *
-     * @return 生成的道具列表
-     */
     public List<AbstractProp> spawnProp() {
         return PropFactory.createProp(this);
     }
 
-    /**
-     * 敌机射击方法
-     * 重写父类射击方法，在发射子弹的同时将子弹注册为道具系统的观察者，
-     * 使子弹能够接收道具状态变化的通知
-     *
-     * @return 发射的子弹列表
-     */
+    /** 敌机发射的子弹也要响应炸弹和冰冻道具。 */
     @Override
     public List<BaseBullet> shoot() {
         List<BaseBullet> res = super.shoot();
@@ -46,11 +36,6 @@ public abstract class AbstractEnemy extends AbstractAircraft {
         return res;
     }
 
-    /**
-     * 敌机消失方法
-     * 重写父类消失方法，在标记敌机消失的同时将其从道具系统的观察者列表中移除，
-     * 确保该敌机不再接收道具状态变化的通知
-     */
     @Override
     public void vanish() {
         SubjectProp.removeObserver(this);

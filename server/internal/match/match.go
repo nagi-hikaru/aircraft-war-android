@@ -19,7 +19,7 @@ const (
 	matchOutgoingCapacity = 32
 )
 
-// NewRouter 将 /ws 请求升级为 WebSocket 连接
+// NewRouter 将 /ws 请求升级为 WebSocket 连接。
 func NewRouter(logger *zap.Logger) *gin.Engine {
 	router := gin.New()
 	upgrader := websocket.Upgrader{HandshakeTimeout: matchHandshakeTimeout}
@@ -35,11 +35,11 @@ func NewRouter(logger *zap.Logger) *gin.Engine {
 	return router
 }
 
-// handleMatchConnection 读取客户端消息，由单独的写入协程发送响应和对手消息
+// handleMatchConnection 读取客户端消息，由单独的写入协程发送响应和对手消息。
 func handleMatchConnection(ctx context.Context, conn *websocket.Conn, rooms *matchmaker, logger *zap.Logger) {
 	defer conn.Close()
 	clientContext, cancel := context.WithCancel(ctx)
-	// HTTP 关闭不会回收已升级的连接，需在上下文取消时主动关闭
+	// HTTP 关闭不会回收已升级的连接，需在上下文取消时主动关闭。
 	stop := context.AfterFunc(clientContext, func() { _ = conn.Close() })
 	defer stop()
 
@@ -77,7 +77,7 @@ func handleMatchConnection(ctx context.Context, conn *websocket.Conn, rooms *mat
 	for {
 		messageType, data, err := conn.ReadMessage()
 		if err != nil {
-			// 服务退出和客户端正常关闭时，无需记录读取错误
+			// 服务退出和客户端正常关闭时，无需记录读取错误。
 			if clientContext.Err() == nil && !websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
 				logger.Debug("read client message", zap.Error(err))
 			}

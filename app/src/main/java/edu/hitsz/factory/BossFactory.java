@@ -16,6 +16,7 @@ public final class BossFactory extends EnemyFactory {
 
     @Override
     protected BossEnemy createAt(float x, float y) {
+        // 地狱模式从首个 Boss 起就计入生命值增量。
         int currentHp = hp + ++spawned * hpIncrease;
         return new BossEnemy(x, y, speedX, speedY, currentHp, shootNum, power, direction, score);
     }

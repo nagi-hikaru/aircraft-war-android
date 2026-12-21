@@ -26,7 +26,7 @@ func (client *matchClient) send(message any) {
 		return
 	case client.outgoing <- message:
 	default:
-		// 慢客户端断开后走统一的掉线流程。
+		// 队列满时断开慢客户端，避免持有匹配锁等待网络写入。
 		client.cancel()
 	}
 }
@@ -159,7 +159,7 @@ func startMatch(opponent, client *matchClient, difficulty string, friends bool) 
 	game.startRound()
 }
 
-// 每一局使用独立的对局编号，保留原来的玩家、连接和难度。
+// startRound 沿用双方连接和难度，分配新的对局编号以隔离上一局的迟到消息。
 func (game *room) startRound() {
 	game.id = rand.Text()
 	game.rematch = [2]bool{}

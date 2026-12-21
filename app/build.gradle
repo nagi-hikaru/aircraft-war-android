@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// 调试版默认通过模拟器访问宿主机。真机调试时用 Gradle 属性指定可访问的服务地址。
 def debugMatchServerUrl = providers.gradleProperty('matchServerUrl').orElse('ws://10.0.2.2:8888/ws')
 def releaseMatchServerUrl = providers.gradleProperty('matchReleaseServerUrl').orElse('')
 def debugRankServerUrl = providers.gradleProperty('rankServerUrl').orElse('http://10.0.2.2:8080')

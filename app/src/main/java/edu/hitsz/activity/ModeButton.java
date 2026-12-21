@@ -7,6 +7,7 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.widget.Button;
 
+/** 将按下位置换算到原图坐标，避免分裂按钮的透明区域拦截另一侧的点击。 */
 public final class ModeButton extends Button {
     private final Region touchOutline = new Region();
     private int artworkWidth;

@@ -8,7 +8,8 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 /**
- * 英雄飞机，游戏玩家操控
+ * 玩家控制的英雄机，跨局复用同一实例。
+ *
  * @author hitsz
  */
 public class HeroAircraft extends AbstractAircraft {
@@ -21,10 +22,7 @@ public class HeroAircraft extends AbstractAircraft {
     private ShootMode originalShootMode;
     private Timer shootModeTimer;
 
-    /**
-     * 英雄飞机单例实例
-     * 使用 volatile 关键字确保多线程环境下的可见性，配合双重检查锁定实现线程安全的单例模式
-     */
+    // 双重检查依赖 volatile，确保其他线程拿到的实例已完成初始化。
     private volatile static HeroAircraft heroAircraft;
 
     private HeroAircraft(float locationX, float locationY, int speedX, int speedY) {
@@ -33,12 +31,6 @@ public class HeroAircraft extends AbstractAircraft {
         this.originalShootMode = this.shootMode;
     }
 
-    /**
-     * 获取英雄飞机单例实例的唯一入口方法
-     * 使用双重检查锁定机制确保线程安全
-     *
-     * @return 英雄飞机单例实例
-     */
     public static HeroAircraft getInstance() {
         if (heroAircraft == null) {
             synchronized (HeroAircraft.class) {
@@ -53,11 +45,6 @@ public class HeroAircraft extends AbstractAircraft {
         return heroAircraft;
     }
 
-    /**
-     * 增加英雄飞机的生命值，增加后的生命值不会超过最大生命值上限
-     *
-     * @param increase 要增加的生命值数量
-     */
     public void increaseHp(int increase){
         hp += increase;
         if(hp > maxHp){
@@ -65,21 +52,14 @@ public class HeroAircraft extends AbstractAircraft {
         }
     }
 
-    /**
-     * 设置英雄飞机的射击模式，并在指定时长后恢复为原始射击模式
-     *
-     * @param mode      要设置的射击模式
-     * @param durationMs 射击模式持续的毫秒数
-     */
+    /** 新道具替换当前弹道并重新计时，到期后恢复直射。 */
     public void setShootMode(ShootMode mode, int durationMs) {
         this.shootMode = mode;
 
-        // 如果存在之前的射击模式计时器，先取消它
         if (shootModeTimer != null) {
             shootModeTimer.cancel();
         }
 
-        // 创建新的计时器，在指定时间后恢复原始射击模式
         shootModeTimer = new Timer("shoot-mode-timer", true);
         shootModeTimer.schedule(new TimerTask() {
             @Override
@@ -89,9 +69,7 @@ public class HeroAircraft extends AbstractAircraft {
         }, durationMs);
     }
 
-    /**
-     * 重置英雄飞机状态到新游戏初始状态
-     */
+    /** 开局前恢复生命值、有效状态和直射模式，并取消上一局的弹道计时器。 */
     public void reset() {
         this.hp = HERO_HP;
         this.isValid = true;
@@ -99,7 +77,7 @@ public class HeroAircraft extends AbstractAircraft {
         this.originalShootMode = this.shootMode;
         setLocation(0, 0);
         setPixelScale(1f);
-        
+
         if (shootModeTimer != null) {
             shootModeTimer.cancel();
             shootModeTimer = null;
