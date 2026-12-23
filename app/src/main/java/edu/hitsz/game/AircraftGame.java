@@ -10,7 +10,6 @@ import android.graphics.Paint;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.Shader;
-import android.util.Log;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
@@ -140,8 +139,6 @@ public class AircraftGame extends BaseGame<AircraftGame.RenderState> {
         eliteWeight = GameConfig.getValue(difficulty, "elitePossibility");
         plusWeight = GameConfig.getValue(difficulty, "elitePlusPossibility");
         proWeight = GameConfig.getValue(difficulty, "eliteProPossibility");
-        Log.d("AircraftWar", "mode=" + difficulty.key + ", maxEnemies=" + maxEnemies
-                + ", spawnCycle=" + spawnCycle);
     }
 
     public void setEdgeGestureInsets(int left, int right) {

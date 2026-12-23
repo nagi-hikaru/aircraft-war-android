@@ -9,7 +9,7 @@ import java.util.List;
 /** 维护一局游戏中可接收炸弹或冰冻效果的飞行物。 */
 public abstract class SubjectProp extends AbstractProp {
 
-    protected static List<AbstractFlyingObject> observers = new ArrayList<>();
+    protected static final List<AbstractFlyingObject> observers = new ArrayList<>();
 
     public SubjectProp(float locationX, float locationY, int speedX, int speedY) {
         super(locationX, locationY, speedX, speedY);
@@ -32,5 +32,10 @@ public abstract class SubjectProp extends AbstractProp {
         observers.clear();
     }
 
-    abstract public void notifyObservers();
+    @Override
+    public final void activate() {
+        notifyObservers();
+    }
+
+    protected abstract void notifyObservers();
 }

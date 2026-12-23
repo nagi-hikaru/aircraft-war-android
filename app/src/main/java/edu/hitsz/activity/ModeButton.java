@@ -5,10 +5,11 @@ import android.graphics.Path;
 import android.graphics.Region;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.widget.Button;
+
+import androidx.appcompat.widget.AppCompatButton;
 
 /** 将按下位置换算到原图坐标，避免分裂按钮的透明区域拦截另一侧的点击。 */
-public final class ModeButton extends Button {
+public final class ModeButton extends AppCompatButton {
     private final Region touchOutline = new Region();
     private int artworkWidth;
     private int artworkHeight;
@@ -24,12 +25,12 @@ public final class ModeButton extends Button {
     }
 
     @Override
-    public boolean onTouchEvent(MotionEvent event) {
+    public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             int x = (int) (event.getX() * artworkWidth / getWidth());
             int y = (int) (event.getY() * artworkHeight / getHeight());
             if (!touchOutline.contains(x, y)) return false;
         }
-        return super.onTouchEvent(event);
+        return super.dispatchTouchEvent(event);
     }
 }

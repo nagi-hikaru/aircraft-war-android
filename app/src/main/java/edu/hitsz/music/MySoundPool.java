@@ -3,7 +3,6 @@ package edu.hitsz.music;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
-import android.util.Log;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -40,15 +39,15 @@ public final class MySoundPool {
     }
 
     public void playHit() {
-        play(hitId, "hit");
+        play(hitId);
     }
 
     public void playSupply(boolean bomb) {
-        play(bomb ? bombId : supplyId, bomb ? "bomb" : "supply");
+        play(bomb ? bombId : supplyId);
     }
 
     public void playGameOver() {
-        play(gameOverId, "game_over");
+        play(gameOverId);
     }
 
     public void pause() {
@@ -60,9 +59,9 @@ public final class MySoundPool {
         pool.release();
     }
 
-    private void play(int sampleId, String effect) {
-        if (volume > 0f && loaded.contains(sampleId) && pool.play(sampleId, volume, volume, 1, 0, 1f) != 0) {
-            Log.d("AircraftWar", "SFX: " + effect);
+    private void play(int sampleId) {
+        if (volume > 0f && loaded.contains(sampleId)) {
+            pool.play(sampleId, volume, volume, 1, 0, 1f);
         }
     }
 }

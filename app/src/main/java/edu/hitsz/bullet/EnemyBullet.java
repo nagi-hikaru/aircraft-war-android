@@ -9,10 +9,6 @@ import java.util.Timer;
  */
 public class EnemyBullet extends BaseBullet {
 
-    public EnemyBullet(float locationX, float locationY, int speedX, int speedY, int power) {
-        super(locationX, locationY, speedX, speedY, power);
-    }
-
     public EnemyBullet(float locationX, float locationY, int speedX, int speedY,
                        int power, BulletStyle style) {
         super(locationX, locationY, speedX, speedY, power, style);

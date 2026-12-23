@@ -27,12 +27,13 @@ final class MenuEdgeGlow extends Drawable {
     private float progress = Float.NaN;
     private int alpha = 255;
 
-    MenuEdgeGlow(View button, Path outline, int width, int height, int glowColor) {
+    MenuEdgeGlow(View button, Path outline, int width, int height, int glowColor, int index) {
         this.button = button;
         artworkWidth = width;
         artworkHeight = height;
         this.glowColor = glowColor;
-        phase = (button.getId() & 31) * .618034f;
+        // 按按钮注册顺序错开高光，不依赖构建时分配的资源 ID。
+        phase = index * .618034f;
         strokeScale = Math.min(width, height) / 185f;
 
         // 沿轮廓内侧绘制高光，使其贴合原图的金属边框。

@@ -14,10 +14,6 @@ public abstract class BaseBullet extends AbstractFlyingObject {
     private final int power;
     private final BulletStyle style;
 
-    public BaseBullet(float locationX, float locationY, int speedX, int speedY, int power) {
-        this(locationX, locationY, speedX, speedY, power, BulletStyle.STRAIGHT);
-    }
-
     protected BaseBullet(float locationX, float locationY, int speedX, int speedY,
                          int power, BulletStyle style) {
         super(locationX, locationY, speedX, speedY);

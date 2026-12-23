@@ -2,7 +2,6 @@ package edu.hitsz.music;
 
 import android.content.Context;
 import android.media.MediaPlayer;
-import android.util.Log;
 
 import edu.hitsz.R;
 import edu.hitsz.game.Difficulty;
@@ -11,14 +10,12 @@ import edu.hitsz.game.Difficulty;
 public final class MyMediaPlayer {
     private final MediaPlayer normalPlayer;
     private final MediaPlayer bossPlayer;
-    private final String normalTrackName;
     private boolean bossActive;
     private boolean resumed;
     private MediaPlayer playing;
 
     public MyMediaPlayer(Context context, Difficulty difficulty) {
         int normalTrack = backgroundForDifficulty(difficulty);
-        normalTrackName = context.getResources().getResourceEntryName(normalTrack);
         float volume = GameAudioSettings.playbackVolume(context, GameAudioSettings.Volume.MUSIC);
         normalPlayer = createLoop(context, normalTrack, volume);
         bossPlayer = createLoop(context, R.raw.bgm_boss, volume);
@@ -64,7 +61,6 @@ public final class MyMediaPlayer {
         if (selected != null) {
             selected.start();
             playing = selected;
-            Log.d("AircraftWar", "BGM: " + (bossActive ? "bgm_boss" : normalTrackName));
         }
     }
 

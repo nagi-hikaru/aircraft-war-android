@@ -12,15 +12,10 @@ public class BombProp extends SubjectProp {
     }
 
     @Override
-    public void notifyObservers() {
+    protected void notifyObservers() {
         // 爆炸可能移除观察者，遍历快照以保持迭代有效。
         for (AbstractFlyingObject observer : new ArrayList<>(observers)) {
             observer.bomb();
         }
-    }
-
-    @Override
-    public void activate() {
-        notifyObservers();
     }
 }

@@ -10,14 +10,9 @@ public class FreezeProp extends SubjectProp {
     }
 
     @Override
-    public void notifyObservers() {
+    protected void notifyObservers() {
         for (AbstractFlyingObject observer : observers) {
             observer.freeze();
         }
-    }
-
-    @Override
-    public void activate() {
-        notifyObservers();
     }
 }

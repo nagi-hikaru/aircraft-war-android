@@ -459,7 +459,8 @@ final class MenuArtwork {
     private void setButtonArtwork(View button, Bitmap artwork, Path outline, int glowColor) {
         ShapeDrawable mask = new ShapeDrawable(new PathShape(outline, artwork.getWidth(), artwork.getHeight()));
         RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x50FFFFFF), null, mask);
-        MenuEdgeGlow glow = new MenuEdgeGlow(button, outline, artwork.getWidth(), artwork.getHeight(), glowColor);
+        MenuEdgeGlow glow = new MenuEdgeGlow(button, outline, artwork.getWidth(), artwork.getHeight(),
+                glowColor, edgeGlows.size());
         edgeGlows.add(glow);
         button.setBackground(new BitmapDrawable(button.getResources(), artwork));
         button.setForeground(new LayerDrawable(new Drawable[]{glow, ripple}));

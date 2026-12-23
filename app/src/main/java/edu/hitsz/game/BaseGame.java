@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
@@ -16,7 +15,6 @@ import java.util.concurrent.TimeUnit;
 /** 独立步进游戏逻辑，并在绘制线程显示最新的画面快照。 */
 public abstract class BaseGame<RenderState> extends SurfaceView
         implements SurfaceHolder.Callback {
-    private static final String TAG = "AircraftWar";
     private static final long UPDATE_INTERVAL_MS = 40;
     private static final int TARGET_RENDER_FPS = 60;
     private static final long RENDER_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(1) / TARGET_RENDER_FPS;
@@ -78,7 +76,6 @@ public abstract class BaseGame<RenderState> extends SurfaceView
         renderThread = new Thread(() -> runRendering(holder), "aircraft-war-render");
         logicThread.start();
         renderThread.start();
-        Log.d(TAG, "logic and render threads started");
     }
 
     @Override
@@ -106,7 +103,6 @@ public abstract class BaseGame<RenderState> extends SurfaceView
         renderThread = null;
         latestFrame = null;
         playfield = null;
-        Log.d(TAG, "logic and render threads stopped");
         if (interrupted) Thread.currentThread().interrupt();
     }
 
