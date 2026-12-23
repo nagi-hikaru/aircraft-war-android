@@ -105,9 +105,12 @@ final class MenuArtwork {
         ModeButton singlePlayer = artFrame.findViewById(R.id.button_mode_local);
         ModeButton multiplayer = artFrame.findViewById(R.id.button_mode_online);
         Bitmap hero = BitmapFactory.decodeResource(artFrame.getResources(), R.drawable.hero_aircraft);
-        setLobbyArtwork(artFrame.findViewById(R.id.button_random_match), home, hero, R.string.lobby_random);
-        setLobbyArtwork(artFrame.findViewById(R.id.button_create_room), home, hero, R.string.lobby_create);
-        setLobbyArtwork(artFrame.findViewById(R.id.button_join_room), home, hero, R.string.lobby_join);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_random_match), home, hero,
+                R.drawable.menu_random_match_label);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_create_room), home, hero,
+                R.drawable.menu_create_room_label);
+        setLobbyArtwork(artFrame.findViewById(R.id.button_join_room), home, hero,
+                R.drawable.menu_join_room_label);
         setSplitArtwork(singlePlayer, home, hero, false, false);
         setSplitArtwork(multiplayer, home, hero, false, true);
         setSplitArtwork(artFrame.findViewById(R.id.button_rank_local), home, hero, true, false);
@@ -305,8 +308,8 @@ final class MenuArtwork {
     }
 
     // 复用首页按钮两端的金属包边和中间的无字纹理，按各自轮廓绘制高光与触控区域。
-    private void setLobbyArtwork(ModeButton button, Bitmap home, Bitmap hero, int title) {
-        boolean random = title == R.string.lobby_random;
+    private void setLobbyArtwork(ModeButton button, Bitmap home, Bitmap hero, int labelResource) {
+        boolean random = button.getId() == R.id.button_random_match;
         Rect source = random ? START_REGION : RANK_REGION;
         int width = random ? source.width() : 430;
         int height = source.height();
@@ -334,29 +337,11 @@ final class MenuArtwork {
         border.close();
 
         if (random) {
-            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(136, 53, 226, 131), paint);
-            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(190, 70, 268, 137), paint);
-        } else {
-            paint.setColor(0xFFE5FAFF);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeWidth(9f);
-            canvas.drawLine(74, 84, 118, 84, paint);
-            if (title == R.string.lobby_create) {
-                canvas.drawLine(96, 62, 96, 106, paint);
-            } else {
-                canvas.drawLine(99, 65, 118, 84, paint);
-                canvas.drawLine(99, 103, 118, 84, paint);
-            }
+            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(125, 51, 215, 129), paint);
+            canvas.drawBitmap(hero, PLANE_ICON_REGION, new Rect(179, 68, 257, 135), paint);
         }
-        paint.setFakeBoldText(true);
-        paint.setTextSkewX(-.15f);
-        paint.setTextSize(random ? 73 : 49);
-        paint.setTextScaleX(1.08f);
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setColor(Color.WHITE);
-        paint.setShadowLayer(4, 1, 5, random ? 0xFF912500 : 0xFF001D65);
-        float baseline = (height - paint.ascent() - paint.descent()) / 2f;
-        canvas.drawText(button.getResources().getString(title), random ? 430 : 237, baseline, paint);
+        // 随机匹配为左侧双机留位，两个房间按钮的图标已包含在字图中。
+        drawMenuLabel(button, canvas, paint, labelResource, random ? 443f : width / 2f);
         button.setTouchOutline(border, width, height);
         setButtonArtwork(button, clipArtwork(texture, new Rect(0, 0, width, height), border),
                 border, random ? GOLD_GLOW : BLUE_GLOW);
@@ -408,13 +393,17 @@ final class MenuArtwork {
             drawModePlanes(canvas, paint, hero, right);
             labelResource = right ? R.drawable.menu_multiplayer_label : R.drawable.menu_single_player_label;
         }
-        Bitmap label = BitmapFactory.decodeResource(button.getResources(), labelResource);
-        float labelCenterX = right ? 131f : 236f;
-        canvas.drawBitmap(label, labelCenterX - label.getWidth() / 2f,
-                (height - label.getHeight()) / 2f, paint);
+        drawMenuLabel(button, canvas, paint, labelResource, right ? 131f : 236f);
         drawSplitCrack(canvas, paint, crack, right, rank);
         button.setTouchOutline(outline, width, height);
         setButtonArtwork(button, clipArtwork(texture, bounds, outline), outline, rank ? BLUE_GLOW : GOLD_GLOW);
+    }
+
+    private static void drawMenuLabel(ModeButton button, Canvas canvas, Paint paint,
+                                      int labelResource, float centerX) {
+        Bitmap label = BitmapFactory.decodeResource(button.getResources(), labelResource);
+        canvas.drawBitmap(label, centerX - label.getWidth() / 2f,
+                (canvas.getHeight() - label.getHeight()) / 2f, paint);
     }
 
     private static void drawMetalCap(Canvas canvas, Paint paint, Bitmap home, Rect source,
