@@ -7,6 +7,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/nagi-hikaru/aircraft-war-android/releases/download/v1.0.0/AircraftWar-v1.0.0.apk"><strong>⬇ 下载 APK（v1.0.0 离线版）</strong></a> · <a href="https://github.com/nagi-hikaru/aircraft-war-android/releases/tag/v1.0.0">版本说明</a>
+</p>
+
+<p align="center">
   <a href="#快速开始">开始游戏</a> · <a href="#飞行手册">玩法</a> · <a href="#双人对战">联机</a> · <a href="docs/multiplayer.md">部署</a> · <a href="#开发指南">开发</a>
 </p>
 
@@ -20,6 +24,14 @@
 ## 快速开始
 
 AircraftWar 由软件构造实验中的 Windows 单机 Java 游戏迁移而来。**单人模式和本地排行榜可离线使用**。准备一部运行 Android 11 或更高版本的手机，也可以直接使用 Android Studio 模拟器。
+
+### 直接安装
+
+点击上方 **下载 APK**，在手机上打开 `AircraftWar-v1.0.0.apk` 完成安装。首次启动时，在 **设置 → 用户名** 保存名字，再点 **开始游戏 → 单人** 选择难度。
+
+离线版未配置联机和云榜地址。要使用这两项功能，请按照 [联机部署指南](docs/multiplayer.md) 启动服务并从源码构建客户端。
+
+### 从源码运行
 
 ```bash
 git clone https://github.com/nagi-hikaru/aircraft-war-android.git
