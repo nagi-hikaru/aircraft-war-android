@@ -1,172 +1,97 @@
-# AircraftWar
+<h1 align="center">
+  <img src="docs/aircraft-war.svg" alt="AircraftWar · 飞机大战" width="100%">
+</h1>
 
-**Android AircraftWar**，由 软件构造实验的 AircraftWar Java 项目迁移而来。
+<p align="center">
+  Android 11+ · 离线单人 · 双人联机
+</p>
 
-`Android 11+` · `Java` · `SurfaceView` · `Go` · `WebSocket` · `MySQL 8.4` · `Docker Compose`
+<p align="center">
+  <a href="#快速开始">开始游戏</a> · <a href="#飞行手册">玩法</a> · <a href="#双人对战">联机</a> · <a href="docs/multiplayer.md">部署</a> · <a href="#开发指南">开发</a>
+</p>
 
-| 首页 | 难度选择 | 地狱模式 | 联机大厅 |
-| :---: | :---: | :---: | :---: |
-| ![首页的开始游戏和排行榜入口](docs/screenshots/home.png) | ![简单、普通和地狱三种难度](docs/screenshots/difficulty.png) | ![地狱模式中的敌机、道具和无敌充能条](docs/screenshots/battle.png) | ![随机匹配、创建房间和加入房间](docs/screenshots/lobby.png) |
+<p align="center">
+  <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="23%" alt="首页，开始游戏和排行榜"></a>
+  <a href="docs/screenshots/difficulty.png"><img src="docs/screenshots/difficulty.png" width="23%" alt="难度选择，简单、普通和地狱"></a>
+  <a href="docs/screenshots/battle.png"><img src="docs/screenshots/battle.png" width="23%" alt="地狱模式实战，躲避敌机并拾取补给"></a>
+  <a href="docs/screenshots/lobby.png"><img src="docs/screenshots/lobby.png" width="23%" alt="联机大厅，随机匹配、创建房间和加入房间"></a>
+</p>
 
-[快速试玩](#快速试玩) · [双人联机](#双人联机) · [系统架构](#系统架构) · [服务接口](#服务接口) · [备份与恢复](#备份与恢复) · [常见问题](#常见问题)
+## 快速开始
 
-## 快速试玩
-
-**单人游戏和本地排行榜可以离线使用。** 首次构建需要联网下载尚未缓存的依赖。
-
-### 1. 获取代码
-
-克隆项目。
+AircraftWar 由软件构造实验中的 Windows 单机 Java 游戏迁移而来。**单人模式和本地排行榜可离线使用**。准备一部运行 Android 11 或更高版本的手机，也可以直接使用 Android Studio 模拟器。
 
 ```bash
 git clone https://github.com/nagi-hikaru/aircraft-war-android.git
 cd aircraft-war-android
 ```
 
-### 2. 运行 Android 客户端
+1. 用 Android Studio 打开项目根目录。Gradle 使用 **JDK 21**，在 SDK Manager 安装 **Android SDK Platform 36.1** 和 **Platform-Tools**。
+2. 等待 Gradle 同步完成，选择 `app` 和目标设备，点击 **Run**。首次构建需要联网下载依赖。
+3. 在首页左上角的 **设置 → 用户名** 保存名字。点 **开始游戏**，按钮会从中间分开。选左侧的 **单人 → 简单**，三秒后起飞。
 
-1. 等待 Gradle 同步完成，选择 `app` 和目标设备，点击 **Run**。
-2. 首次启动时点击首页左上角的 **设置 → 用户名**，输入并保存非空用户名。应用会在本机记住它。
-3. 点击 **开始游戏**，按钮展开后选择 **单人**，再选择难度。三秒倒计时结束后自动开火。
+## 飞行手册
 
-### 3. 操作与玩法
+战机会自动开火。按住画面拖动，战机跟随手指移动。手指挡住弹幕时，可以抬手换个位置继续拖，战机会留在原处等你。
 
-- **移动**　按住画面拖动，战机跟随手指的相对位移。抬手换位置再按下，战机不会瞬移。
-- **难度**　简单模式不生成 Boss。普通和地狱模式的 Boss 出现间隔分别为 1,200 分和 1,500 分，同一时间最多出现一架。地狱模式的 Boss 会逐次增加生命值。
-- **防护**　受击后战机会短暂闪烁，期间免伤。击杀不同敌机获得不同充能，充满后自动开启约 4 秒护盾，底部进度条倒退，护盾期间不再充能。
-- **控制**　单人模式可暂停、继续或退出。联机对战不提供暂停。右上角喇叭可快速静音，首页 **设置 → 声音** 可分别调整总音量、背景音量和特效音量。
+**受击闪烁时短暂无敌。** 击落敌机还能为屏幕底部的护盾充能。充满 100 点后，护盾自动开启约 4 秒，进度条随时间回退。趁这段时间穿过弹幕拾取补给，护盾结束后再继续充能。
 
-| 道具 | 效果 |
-| --- | --- |
-| 治疗 | 恢复 30 点生命值，最多恢复到 150 点 |
-| 散射 | 切换为扇形弹道，持续 8 秒 |
-| 环射 | 向四周发射子弹，持续 5 秒 |
-| 炸弹 | 清除敌方子弹，对 Boss 以外的敌机造成伤害或直接摧毁 |
-| 冰冻 | 让敌方子弹和多数敌机停止移动，精英 Pro 敌机减速，Boss 不受影响。屏幕两侧会出现霜冻效果 |
+| 难度 | 同屏敌机上限 | Boss 出现条件 |
+| --- | :---: | --- |
+| [简单](app/src/main/assets/config/easy.properties) | 5 | 无 Boss，适合熟悉走位 |
+| [普通](app/src/main/assets/config/medium.properties) | 7 | 每新增 1,200 分可出现一架 Boss |
+| [地狱](app/src/main/assets/config/hell.properties) | 10 | 每新增 1,500 分可出现一架 Boss，生命值逐次增加 |
 
-参数见 [通用配置](app/src/main/assets/config/general.properties) 和 [各难度配置](app/src/main/assets/config/)。
+### 空中补给
 
-## 双人联机
+| 道具 | 拾取效果 |
+| :--- | --- |
+| <img src="app/src/main/res/drawable-nodpi/pickup_health.png" width="24" alt="">　治疗 | 恢复 30 点生命值，上限 150 点 |
+| <img src="app/src/main/res/drawable-nodpi/pickup_firepower.png" width="24" alt="">　散射 | 扇形火力覆盖前方，持续 8 秒 |
+| <img src="app/src/main/res/drawable-nodpi/pickup_firepower_plus.png" width="24" alt="">　环射 | 向四周射击，持续 5 秒 |
+| <img src="app/src/main/res/drawable-nodpi/pickup_bomb.png" width="24" alt="">　炸弹 | 清除敌方子弹，摧毁或损伤 Boss 以外的敌机 |
+| <img src="app/src/main/res/drawable-nodpi/pickup_freeze.png" width="24" alt="">　冰冻 | 让敌方子弹和多数敌机停止移动。精英 Pro 减速，Boss 不受影响 |
 
-联机对战和云排行榜共用一个 Go 服务进程。**两台设备只需连接同一套服务**。使用 Docker Compose 启动时，宿主机无需另装 Go 或 MySQL。
+单人模式可以暂停、继续或退出。右上角的喇叭可快速静音，首页 **设置 → 声音** 可分别调节总音量、背景音量和特效音量。
 
-### 启动服务端
+## 双人对战
 
-启动 Docker Desktop，在项目根目录运行以下命令。首次运行会从模板创建 `server/.env`，已有文件会保留。
+**两人各自迎战敌机，最终得分高的一方获胜。** 右上角显示对手的实时分数和存活状态。先阵亡的一方可以看到对手继续得分，双方都阵亡后结算，同分为平局。联机时无法暂停。
+
+先按 [联机部署指南](docs/multiplayer.md) 将两台设备连到同一个 Go 服务。各自设置不同的用户名，然后选择 **开始游戏 → 联机**。
+
+- **随机匹配**　两人选择同一难度，配对成功后自动倒计时。结算后可以重新匹配。
+- **好友房间**　房主选择 **创建房间** 和难度，分享六位房间码。好友选择 **加入房间** 并输入房间码，房主点击 **开始对战**。结算后双方都点 **再来一局**，即可与原对手再战。
+
+房间码在开局前最多有效 10 分钟。正式开局后原码失效。如果想再战，请留在结算页。任一方上传成绩或离开结算页，都会取消再战邀请。
+
+### 排行榜
+
+点击首页 **排行榜**，选择 **本地** 或 **云端**，再切换难度。同一榜单中，每个用户名只保留最高分，同分时先达到该分数的玩家在前。长按记录可打开删除确认窗口。
+
+单人结算时可选择保存到本地或上传到云端，联机正常结算后也可手动上传。两个榜单独立保存，本地记录不会自动上传。
+
+## 开发指南
+
+从一局游戏的执行顺序读代码。Android 客户端用 Java 实现，服务端用 Go 实现。
+
+| 环节 | 代码入口 | 关键实现 |
+| --- | --- | --- |
+| 从首页进入游戏 | [MainActivity](app/src/main/java/edu/hitsz/activity/MainActivity.java) → [GameActivity](app/src/main/java/edu/hitsz/activity/GameActivity.java) | 菜单共享背景，游戏页负责倒计时、暂停和结算 |
+| 更新与绘制 | [BaseGame](app/src/main/java/edu/hitsz/game/BaseGame.java) → [AircraftGame](app/src/main/java/edu/hitsz/game/AircraftGame.java) | 逻辑线程每 40 ms 更新一次，绘制线程读取快照并在 SurfaceView 上绘制，目标为 60 FPS |
+| 生成与碰撞 | [工厂](app/src/main/java/edu/hitsz/factory/) · [战机与射击策略](app/src/main/java/edu/hitsz/aircraft/) · [子弹](app/src/main/java/edu/hitsz/bullet/) · [道具](app/src/main/java/edu/hitsz/prop/) | [配置文件](app/src/main/assets/config/) 控制关卡参数，道具改变武器或触发范围效果 |
+| 画面与音频 | [Image](app/src/main/java/edu/hitsz/Image/) · [AudioManager](app/src/main/java/edu/hitsz/music/AudioManager.java) | 贴图和特效分层绘制，独立音频线程调度 MediaPlayer 和 SoundPool |
+| 联机与结算 | [MatchClient](app/src/main/java/edu/hitsz/network/match/MatchClient.java) → [match](server/internal/match/) | OkHttp 和 Gorilla WebSocket 负责匹配、比分同步与再战 |
+| 保存成绩 | [本地榜](app/src/main/java/edu/hitsz/rank/) · [CloudRankClient](app/src/main/java/edu/hitsz/network/rank/CloudRankClient.java) → [云榜](server/internal/rank/) | 本地使用 SQLite，云端通过 Gin 和 GORM 写入 MySQL |
+
+在项目根目录使用 Bash 构建调试包、运行单元测试和静态检查。APK 生成在 `app/build/outputs/apk/debug/app-debug.apk`。
 
 ```bash
-docker compose version
-cd server
-[ -f .env ] || cp .env.example .env
-nano .env
+bash ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-为 `MYSQL_PASSWORD` 和 `MYSQL_ROOT_PASSWORD` 分别设置非空密码并保存。继续在 `server/` 中运行。
-
-```bash
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps
-```
-
-等待 `mysql` 显示 `healthy`、`server` 处于运行状态。健康检查应返回 `status = ok`。
-
-### 连接设备
-
-| 使用场景 | 对战地址 | 云排行榜地址 |
-| --- | --- | --- |
-| Android Studio 模拟器，调试版默认值 | `ws://10.0.2.2:8888/ws` | `http://10.0.2.2:8080` |
-| 局域网真机，以下为示例 | `ws://192.168.1.10:8888/ws` | `http://192.168.1.10:8080` |
-
-**两个模拟器**可直接运行默认调试版。**真机和模拟器混合调试**时，模拟器保留默认配置，手机与电脑连接同一局域网，确保手机可访问电脑的 TCP 端口 `8888` 和 `8080`。
-
-将下面的示例 IP 替换为电脑的局域网 IPv4 地址。服务器地址会在构建时写入客户端，修改后需要重新构建并安装。
-
-```bash
-ip=192.168.1.10
-bash ./gradlew :app:assembleDebug "-PmatchServerUrl=ws://${ip}:8888/ws" "-PrankServerUrl=http://${ip}:8080"
-adb devices
-read -r -p "输入 adb devices 列出的手机序列号：" serial
-adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-### 完成一场对战
-
-两台设备分别设置用户名，点击 **开始游戏 → 联机**。建议使用不同的名字，方便区分成绩。
-
-| 入口 | 如何开局 | 结算后 |
-| --- | --- | --- |
-| 随机匹配 | 双方点击「随机匹配」并选择相同难度，配对成功后开始倒计时 | 可重新匹配或返回大厅 |
-| 房间对战 | 房主创建房间并选择难度，发送六位房间码。好友加入后，房主点击「开始对战」 | 双方均点击「再来一局」可沿用难度与对手 |
-
-房间码开局前最多有效 10 分钟。队员离开后可以重新加入，房主解散、房主断线或正式开局后房间码失效。等待时可以短暂切到后台分享房间码，队员暂离期间无法开局。若系统挂起应用导致连接超时，需要重新连接。
-
-对战时右上角显示对手分数和存活状态。先阵亡的一方等待对手结束，双方均阵亡后按最终分数判定胜负，同分为平局。好友对战中，任一方返回大厅、选择上传成绩、关闭结算弹窗或断线都会取消再战。
-
-### 保存与查看成绩
-
-单人结算可选保存到本地或上传到云端。正常完成的联机对战也可手动上传成绩。首页点击 **排行榜 → 本地 / 云端**，进入后切换简单、普通或地狱，长按成绩可发起删除确认。
-
-本地榜使用设备上的 SQLite，云榜使用服务端 MySQL，两个榜单独立保存。每个难度下，同一用户名仅保留最高分。分数相同时，先取得该分数的记录排在前面。
-
-## 系统架构
-
-每台设备独立计算战机移动、射击和碰撞。双方通过 WebSocket 交换比分与存活状态，服务端负责配对和判定胜负。云榜使用单独的 HTTP 接口，只有玩家选择上传时才写入数据库。
-
-```mermaid
-flowchart LR
-    subgraph S[Go 服务端]
-        M["匹配与结算 · 8888/ws"]
-        R["云排行榜 · 8080"]
-    end
-    A[Android 玩家 A] <-->|WebSocket| M
-    B[Android 玩家 B] <-->|WebSocket| M
-    A -->|HTTP| R
-    B -->|HTTP| R
-    R -->|GORM| DB[(MySQL)]
-    A --> LA[(本地 SQLite A)]
-    B --> LB[(本地 SQLite B)]
-```
-
-| 模块 | 实现与代码入口 |
-| --- | --- |
-| 页面与导航 | [MainActivity](app/src/main/java/edu/hitsz/activity/MainActivity.java) 在同一背景上切换菜单内容，[GameActivity](app/src/main/java/edu/hitsz/activity/GameActivity.java) 管理倒计时、暂停和结算。[布局文件](app/src/main/res/layout/) |
-| 游戏循环 | [BaseGame](app/src/main/java/edu/hitsz/game/BaseGame.java) 用独立线程更新逻辑和绘制画面。逻辑步长 40 ms，绘制目标 60 FPS，渲染线程读取最近一次的状态快照 |
-| 战斗与道具 | [AircraftGame](app/src/main/java/edu/hitsz/game/AircraftGame.java) 处理拖动、生成、碰撞与计分。[战机和射击策略](app/src/main/java/edu/hitsz/aircraft/)、[子弹](app/src/main/java/edu/hitsz/bullet/)、[道具](app/src/main/java/edu/hitsz/prop/) 与 [工厂](app/src/main/java/edu/hitsz/factory/) 各自独立 |
-| 画面与音频 | [Image](app/src/main/java/edu/hitsz/Image/) 管理贴图、血条和特效。[AudioManager](app/src/main/java/edu/hitsz/music/AudioManager.java) 使用 HandlerThread 调度 MediaPlayer 背景音乐和 SoundPool 短音效 |
-| 数据与网络 | [rank](app/src/main/java/edu/hitsz/rank/) 用 DAO 和 Adapter 分离存储和列表展示。[network](app/src/main/java/edu/hitsz/network/) 复用 OkHttp，分别处理对战和云榜 |
-| 服务端 | [启动入口](server/cmd/server/main.go) 加载 [Viper 配置](server/configs/config.yaml) 并使用 Zap 记录日志。[match](server/internal/match/) 使用 Gorilla WebSocket，[rank](server/internal/rank/) 使用 Gin、GORM 和 [MySQL 表结构](server/internal/rank/schema.sql) |
-
-## 服务接口
-
-### 对战消息
-
-连接 `/ws` 后，每条消息是一个 JSON 对象。下表展示随机匹配时一名玩家的消息顺序，`matchId` 使用服务器在 `START` 中分配的实际值。
-
-| 阶段 | 客户端发送 | 服务端响应或转发 |
-| --- | --- | --- |
-| 排队 | `{"type":"JOIN","name":"Pilot","difficulty":"easy"}` | 等待时收到 `WAITING`，配对后双方收到 `START` |
-| 得分 | `{"type":"SCORE","matchId":"…","score":120}` | 对手收到累计分数。服务端拒绝分数回退 |
-| 阵亡 | `{"type":"DEAD","matchId":"…","score":150}` | 先阵亡者的成绩锁定，对手收到 `DEAD` |
-| 结算 | 保持连接等待 | 双方收到 `RESULT`，含 `scores` 和 `winnerId`，平局时 `winnerId` 为 `null` |
-
-好友对战使用 `CREATE_ROOM` 建房，`JOIN_ROOM` 携带字符串 `roomCode` 加入，保留开头的零。服务端用 `ROOM_CREATED`、`ROOM_UPDATE` 和 `ROOM_CLOSED` 通知变化。队员可发送 `LEAVE_ROOM` 退出，切到后台和返回时分别发送 `ROOM_AWAY` 和 `ROOM_BACK`。房主发送 `START_ROOM` 后沿用上表的对战流程。
-
-好友再战复用原连接。双方发送带本局 `matchId` 的 `REMATCH` 后，服务端用新的 `matchId` 发送 `START`。任一方取消时，对方收到 `CANCEL_REMATCH`。对局中途掉线则由服务端通知另一方 `MATCH_ABORTED`。
-
-### 云排行榜
-
-`difficulty` 取 `easy`、`medium` 或 `hell`。用户名去除首尾空白后须为 1–24 个字符，分数为非负整数。
-
-| 方法与路径 | 用途与响应 |
-| --- | --- |
-| `GET /health` | 检查 HTTP 服务，返回 `{"status":"ok"}` |
-| `GET /api/v1/leaderboards/{difficulty}/entries` | 返回该难度的完整榜单，按分数降序排列 |
-| `POST /api/v1/leaderboards/{difficulty}/entries` | 请求体示例 `{"name":"Pilot","score":120}`。新增返回 `201`，已有记录返回 `200` |
-| `DELETE /api/v1/leaderboards/{difficulty}/entries/{name}` | 按难度和用户名删除。用户名需进行 URL 路径编码，成功返回 `204`，记录不存在返回 `404` |
-
-提交成绩的响应包含 `outcome` 和 `entry`。`created` 表示首次上榜，`improved` 表示刷新纪录，`unchanged` 表示保留原分数。`entry` 始终返回当前最高成绩。
+[服务端部署与真机调试](docs/multiplayer.md) · [系统架构](docs/multiplayer.md#系统架构) · [WebSocket 消息](docs/multiplayer.md#对战消息) · [云榜 API](docs/multiplayer.md#云排行榜)
 
 ## 开源协议
 
-本项目的原创代码和文档采用 [MIT 许可证](LICENSE)。课程提供的基础代码、第三方依赖及第三方素材遵循各自的授权条款。
+本项目的原创代码和文档采用 [MIT 许可证](LICENSE)。第三方依赖及第三方素材遵循各自的授权条款。
